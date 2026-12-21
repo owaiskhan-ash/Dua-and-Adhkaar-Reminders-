@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Refresh
@@ -53,7 +55,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,202 +97,95 @@ fun CategoryAccentColors(category: DuaCategory): Triple<Color, Color, Color> {
 fun RemembranceHeroBanner(
     isMorning: Boolean,
     title: String,
-    subtitle: String,
     completedCount: Int,
     totalCount: Int,
     reminderEnabled: Boolean,
     reminderHour: Int,
     reminderMinute: Int,
     onReminderClick: () -> Unit,
+    action: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val ext = AdhkaarTheme.extendedColors
+    val background = if (isMorning) ext.morningContainer else ext.eveningContainer
+    val ink = if (isMorning) ext.morningOnContainer else ext.eveningOnContainer
     val accent = if (isMorning) ext.morningAccent else ext.eveningAccent
-    val border = if (isMorning) ext.morningBorder else ext.eveningBorder
-    val bannerRes = if (isMorning) R.drawable.img_morning_banner else R.drawable.img_evening_banner
-    val emblemRes = if (isMorning) R.drawable.img_morning_icon else R.drawable.img_evening_icon
-    val bannerCd = stringResource(if (isMorning) R.string.cd_morning_banner else R.string.cd_evening_banner)
-    val emblemCd = stringResource(if (isMorning) R.string.cd_morning_emblem else R.string.cd_evening_emblem)
-
-    val progress = if (totalCount > 0) completedCount.toFloat() / totalCount.toFloat() else 0f
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
+    val progress by animateFloatAsState(
+        targetValue = completedCount.toFloat() / totalCount.coerceAtLeast(1),
         label = "banner_progress"
     )
-
-    val scrimStart = when {
-        ext.isDark && isMorning -> Color(0xEC241E16)
-        ext.isDark && !isMorning -> Color(0xED171F2E)
-        isMorning -> Color(0xF5FCF8F1)
-        else -> Color(0xF0EDF2F8)
-    }
-    val scrimMid = when {
-        ext.isDark && isMorning -> Color(0xC9241E16)
-        ext.isDark && !isMorning -> Color(0xC2171F2E)
-        isMorning -> Color(0xCCFCF8F1)
-        else -> Color(0xC4EDF2F8)
-    }
-    val scrimEnd = when {
-        ext.isDark -> Color(0x66121715)
-        isMorning -> Color(0x14FCF8F1)
-        else -> Color(0x28283B58)
-    }
-
-    val titleColor = if (ext.isDark) {
-        MaterialTheme.colorScheme.onSurface
-    } else if (isMorning) {
-        ext.morningOnContainer
-    } else {
-        ext.eveningOnContainer
-    }
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, border),
-        tonalElevation = 1.dp,
-        shadowElevation = 0.dp
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().height(196.dp)) {
-            Image(
-                painter = painterResource(id = bannerRes),
-                contentDescription = bannerCd,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(background)) {
+        Image(
+            painter = painterResource(if (isMorning) R.drawable.img_morning_banner else R.drawable.img_evening_banner),
+            contentDescription = null,
+            alignment = Alignment.CenterEnd,
+            contentScale = ContentScale.FillHeight,
+            alpha = if (ext.isDark) 0.55f else 1f,
+            modifier = Modifier.matchParentSize()
+        )
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+            0.4f to background, 0.73f to background.copy(alpha = 0f)
+        )))
+        Column(Modifier.fillMaxWidth().padding(start = 18.dp, top = 4.dp, bottom = 18.dp)) {
+            Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.horizontalGradient(
-                            0.0f to scrimStart,
-                            0.55f to scrimMid,
-                            1.0f to scrimEnd
-                        )
-                    )
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.SpaceBetween
+                    .testTag(if (isMorning) "morning_reminder_chip" else "evening_reminder_chip")
+                    .clickable(onClick = onReminderClick)
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, border.copy(alpha = 0.8f)),
-                        shadowElevation = 0.dp
-                    ) {
-                        Image(
-                            painter = painterResource(id = emblemRes),
-                            contentDescription = emblemCd,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(44.dp)
-                        )
-                    }
-
-                    Surface(
-                        onClick = onReminderClick,
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = if (ext.isDark) 0.72f else 0.86f),
-                        border = BorderStroke(1.dp, border.copy(alpha = 0.75f)),
-                        modifier = Modifier.testTag(
-                            if (isMorning) "morning_reminder_chip" else "evening_reminder_chip"
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (reminderEnabled) {
-                                    Icons.Outlined.NotificationsActive
-                                } else {
-                                    Icons.Rounded.Schedule
-                                },
-                                contentDescription = null,
-                                tint = accent,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = if (reminderEnabled) {
-                                    formatReminderTime(reminderHour, reminderMinute)
-                                } else {
-                                    "Reminder off"
-                                },
-                                style = MaterialTheme.typography.labelMedium,
-                                color = titleColor
-                            )
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = titleColor
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = titleColor.copy(alpha = 0.78f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(0.76f)
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(0.76f),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (totalCount == 0) {
-                                "No duas cached yet"
-                            } else {
-                                "$completedCount of $totalCount completed"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = titleColor.copy(alpha = 0.85f)
-                        )
-                        if (totalCount > 0) {
-                            Text(
-                                text = "${(progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = accent
-                            )
-                        }
-                    }
-                    LinearProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier
-                            .fillMaxWidth(0.76f)
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(50)),
-                        color = accent,
-                        trackColor = titleColor.copy(alpha = 0.14f),
-                        strokeCap = StrokeCap.Round
-                    )
-                }
+                Icon(
+                    if (reminderEnabled) Icons.Outlined.NotificationsActive else Icons.Rounded.Schedule,
+                    contentDescription = null, tint = ink, modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    if (reminderEnabled) formatReminderTime(reminderHour, reminderMinute) else "Reminder off",
+                    style = MaterialTheme.typography.labelMedium, color = ink
+                )
+            }
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = ink,
+                modifier = Modifier.fillMaxWidth(0.72f))
+            Row(
+                modifier = Modifier.padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(0.28f).height(4.dp).clip(CircleShape),
+                    color = accent,
+                    trackColor = ink.copy(alpha = 0.16f),
+                    strokeCap = StrokeCap.Round
+                )
+                Text("$completedCount of $totalCount read", style = MaterialTheme.typography.labelMedium, color = ink)
+            }
+            if (action != null) {
+                Spacer(Modifier.height(14.dp))
+                action()
             }
         }
     }
 }
 
+// Only shorten known titles when the surrounding section already names the occasion.
+private fun DuaEntity.listTitle(): String {
+    val prefix = when (subTag) {
+        "Waking Up" -> "Upon Waking Up ("
+        "Leaving Home" -> "When Leaving the House ("
+        else -> return title
+    }
+    return if (title.startsWith(prefix) && title.endsWith(")")) {
+        title.removePrefix(prefix).removeSuffix(")").ifBlank { title }
+    } else title
+}
+
 @Composable
 fun DuaCard(
     dua: DuaEntity,
+    number: Int,
+    grouped: Boolean,
     arabicScale: Float,
-    showTransliteration: Boolean,
-    showTranslation: Boolean,
     hapticsEnabled: Boolean,
     onCardClick: () -> Unit,
     onIncrement: () -> Unit,
@@ -299,194 +193,101 @@ fun DuaCard(
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val (accent, badgeBg, badgeFg) = CategoryAccentColors(dua.category)
-    val ext = AdhkaarTheme.extendedColors
+    val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
-
-    val cardBorder = if (dua.isCompleted) {
-        accent.copy(alpha = 0.55f)
-    } else {
-        ext.cardBorder
-    }
+    val complete = dua.isCompleted
+    val source = dua.virtueOrSource.substringBefore(" — ").substringBefore(", ")
+        .ifBlank { dua.subTag.ifBlank { dua.category.displayName } }
 
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("dua_card_${dua.id}"),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, cardBorder),
-        tonalElevation = if (ext.isDark) 1.dp else 0.dp,
-        shadowElevation = if (ext.isDark) 0.dp else 1.dp,
+        modifier = modifier.fillMaxWidth().testTag("dua_card_${dua.id}"),
+        shape = RoundedCornerShape(15.dp),
+        color = if (complete) colors.primaryContainer.copy(alpha = 0.35f) else colors.surface,
+        border = BorderStroke(1.dp, if (complete) colors.primaryContainer else colors.outlineVariant),
         onClick = onCardClick
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)
-        ) {
-            // Top tag + favorite row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = badgeBg
-                    ) {
-                        Text(
-                            text = dua.subTag,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = badgeFg,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (dua.isTemplateSlot) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = "Preview",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-
-                IconButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.testTag("favorite_btn_${dua.id}")
-                ) {
+        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 3.dp, bottom = 2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    number.toString().padStart(2, '0'),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp),
+                    color = if (complete) colors.primary else colors.secondary
+                )
+                Text(
+                    if (grouped) dua.listTitle() else dua.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f).padding(start = 10.dp, top = 8.dp, bottom = 8.dp)
+                )
+                IconButton(onClick = onToggleFavorite, modifier = Modifier.testTag("favorite_btn_${dua.id}")) {
                     Icon(
-                        imageVector = if (dua.isFavorite) {
-                            Icons.Rounded.Favorite
-                        } else {
-                            Icons.Outlined.FavoriteBorder
-                        },
+                        if (dua.isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                         contentDescription = stringResource(R.string.cd_favorite),
-                        tint = if (dua.isFavorite) accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.size(21.dp)
+                        tint = if (dua.isFavorite) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.78f),
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
-
-            // Title
-            Text(
-                text = dua.title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(end = 6.dp)
-            )
-
-            // Arabic text block
             if (dua.arabicText.isNotBlank()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = ext.subtleSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = 6.dp)
-                ) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        Text(
-                            text = dua.arabicText,
-                            fontFamily = AmiriFontFamily,
-                            fontSize = (23f * arabicScale).sp,
-                            lineHeight = (40f * arabicScale).sp,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 14.dp)
-                        )
-                    }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        dua.arabicText,
+                        fontFamily = AmiriFontFamily,
+                        fontSize = (22f * arabicScale).sp,
+                        lineHeight = (38f * arabicScale).sp,
+                        textAlign = TextAlign.Right,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = colors.onPrimaryContainer,
+                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 2.dp)
+                    )
                 }
             }
-
-            // Transliteration
-            if (showTransliteration && dua.transliteration.isNotBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = dua.transliteration,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 6.dp)
-                )
-            }
-
-            // Translation
-            if (showTranslation && dua.translation.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = dua.translation,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                    maxLines = 5,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 6.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Footer: Source + Tasbih Counter Ring
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Icon(Icons.Outlined.AutoStories, contentDescription = null,
+                    tint = colors.onSurfaceVariant, modifier = Modifier.size(15.dp))
                 Text(
-                    text = dua.virtueOrSource.ifBlank { dua.category.displayName },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    if (dua.isTemplateSlot) "Preview" else source,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    modifier = Modifier.weight(1f).padding(horizontal = 7.dp)
                 )
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (dua.currentCount > 0) {
-                        IconButton(
-                            onClick = onReset,
-                            modifier = Modifier.testTag("reset_btn_${dua.id}")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = stringResource(R.string.cd_reset_count),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                if (dua.currentCount > 0 && !complete) {
+                    IconButton(onClick = onReset, modifier = Modifier.testTag("reset_btn_${dua.id}")) {
+                        Icon(Icons.Rounded.Refresh, stringResource(R.string.cd_reset_count),
+                            tint = colors.primary, modifier = Modifier.size(18.dp))
                     }
-
-                    CounterRingButton(
-                        current = dua.currentCount,
-                        target = dua.targetCount,
-                        accent = accent,
-                        completedBg = badgeBg,
-                        completedFg = badgeFg,
-                        size = 50.dp,
-                        onClick = {
-                            if (hapticsEnabled) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                            onIncrement()
+                }
+                Row(
+                    modifier = Modifier
+                        .testTag(if (complete) "reset_btn_${dua.id}" else "counter_btn_${dua.id}")
+                        .clickable(
+                            onClickLabel = if (complete) stringResource(R.string.cd_reset_count) else "Count recitation"
+                        ) {
+                            if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (complete) onReset() else onIncrement()
+                        }
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        if (complete) Icons.Rounded.Check else Icons.Outlined.RadioButtonUnchecked,
+                        contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        when {
+                            complete -> "Read"
+                            dua.targetCount <= 1 -> "Mark read"
+                            else -> "${dua.currentCount} / ${dua.targetCount}"
                         },
-                        testTag = "counter_btn_${dua.id}"
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primary
                     )
                 }
             }

@@ -87,6 +87,7 @@ fun SettingsScreen(
     templateSlotCount: Int,
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onOffset: (Boolean, Int) -> Unit,
     onMorningReminderChange: (Boolean, Int, Int) -> Unit,
     onEveningReminderChange: (Boolean, Int, Int) -> Unit,
     onTestNotification: (ReminderType) -> Unit,
@@ -161,7 +162,7 @@ fun SettingsScreen(
                 item(key = "appearance") {
                     SettingsSection(title = "Appearance") {
                         Text(
-                            text = "Choose a bright calm look or quiet night mode.",
+                            text = "Choose Light, Dark, or System to follow your device.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -199,6 +200,7 @@ fun SettingsScreen(
                 // Daily Notifications section
                 item(key = "reminders") {
                     SettingsSection(title = "Daily Reminders") {
+                        Text("Enter local prayer times manually. Adjust them as times change. Snooze from the notification for 10 minutes.")
                         if (!hasNotifPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
@@ -234,7 +236,7 @@ fun SettingsScreen(
                         }
 
                         ReminderConfigRow(
-                            title = "Morning Adhkaar",
+                            title = "Fajr / morning",
                             timeText = formatReminderTime(
                                 preferences.morningReminderHour,
                                 preferences.morningReminderMinute
@@ -258,6 +260,7 @@ fun SettingsScreen(
                             timeTestTag = "morning_time_btn",
                             previewTestTag = "morning_preview_notif_btn"
                         )
+                        OffsetControl(preferences.morningOffset, preferences.morningTime) { onOffset(true, it) }
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 12.dp),
@@ -265,7 +268,7 @@ fun SettingsScreen(
                         )
 
                         ReminderConfigRow(
-                            title = "Evening Adhkaar",
+                            title = "Maghrib / evening",
                             timeText = formatReminderTime(
                                 preferences.eveningReminderHour,
                                 preferences.eveningReminderMinute
@@ -289,6 +292,7 @@ fun SettingsScreen(
                             timeTestTag = "evening_time_btn",
                             previewTestTag = "evening_preview_notif_btn"
                         )
+                        OffsetControl(preferences.eveningOffset, preferences.eveningTime) { onOffset(false, it) }
                     }
                 }
 
@@ -594,5 +598,16 @@ private fun CacheStatPill(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Composable
+private fun OffsetControl(offset: Int, minutes: Int, change: (Int) -> Unit) {
+    val values = listOf(-30, -15, 0, 15, 30, 60)
+    val index = values.indexOf(offset)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(enabled = index > 0, onClick = { change(values[index - 1]) }) { Text("−") }
+        Text("${if (offset > 0) "+" else ""}$offset min · ${formatReminderTime(minutes / 60, minutes % 60)}")
+        TextButton(enabled = index < values.lastIndex, onClick = { change(values[index + 1]) }) { Text("+") }
     }
 }

@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -73,6 +76,8 @@ import com.example.ui.theme.AmiriFontFamily
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DuaReaderScreen(
+    learned: Boolean, toggleLearned: () -> Unit,
+    index: Int, total: Int, move: (Int) -> Unit,
     dua: DuaEntity,
     preferences: UserPreferences,
     onBack: () -> Unit,
@@ -82,6 +87,12 @@ fun DuaReaderScreen(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    KeepReaderAwake()
+    var mode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ReadingMode.Read) }
+    if (mode != ReadingMode.Read) {
+        ReadingPractice(dua, preferences, mode, learned, toggleLearned) { mode = ReadingMode.Read }
+        return
+    }
     BackHandler(onBack = onBack)
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -90,6 +101,13 @@ fun DuaReaderScreen(
     val haptics = LocalHapticFeedback.current
 
     Scaffold(
+        modifier = Modifier.pointerInput(dua.id) {
+            var dx = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { dx = 0f },
+                onDragEnd = { if (kotlin.math.abs(dx) > 64.dp.toPx()) move(if (dx < 0) 1 else -1) }
+            ) { _, amount -> dx += amount }
+        },
         contentWindowInsets = WindowInsets.safeDrawing,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -160,6 +178,13 @@ fun DuaReaderScreen(
                 tonalElevation = 1.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                Column {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = index > 0, onClick = { move(-1) }) { Text("Previous") }
+                    Text("${index + 1} / $total")
+                    TextButton(onClick = { move(1) }) { Text(if (index + 1 == total) "Finish" else "Next") }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -175,7 +200,7 @@ fun DuaReaderScreen(
                             color = if (dua.isCompleted) accent else MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Target: ${dua.targetCount}× · Cached locally",
+                            text = "Target: ${dua.targetCount}×",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -213,6 +238,7 @@ fun DuaReaderScreen(
                         )
                     }
                 }
+                }
             }
         }
     ) { innerPadding ->
@@ -230,6 +256,10 @@ fun DuaReaderScreen(
                     .padding(horizontal = 24.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    TextButton(onClick = { mode = ReadingMode.Focus }) { Text("Focus") }
+                    TextButton(onClick = { mode = ReadingMode.Memorize }) { Text("Memorize") }
+                }
                 if (dua.category == DuaCategory.MORNING || dua.category == DuaCategory.EVENING) {
                     val iconRes = if (dua.category == DuaCategory.MORNING) {
                         R.drawable.img_morning_icon
@@ -322,7 +352,7 @@ fun DuaReaderScreen(
                     )
                 }
 
-                if (dua.virtueOrSource.isNotBlank()) {
+                Column {
                     Spacer(modifier = Modifier.height(28.dp))
                     Surface(
                         shape = RoundedCornerShape(18.dp),
@@ -335,12 +365,15 @@ fun DuaReaderScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Reference & Note",
+                                text = "Source & authenticity",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = accent
                             )
                             Text(
-                                text = dua.virtueOrSource,
+                                text = dua.virtueOrSource.ifBlank { "No reference provided" } +
+                                    if (Regex("ḥasan|ṣaḥīḥ|weak|ḍaʿīf", RegexOption.IGNORE_CASE).containsMatchIn(dua.virtueOrSource))
+                                        "\nGrading quoted from the saved reference."
+                                    else "\nNo grading recorded.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
