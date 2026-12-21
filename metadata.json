@@ -1,0 +1,6 @@
+{
+  "name": "Dua And Adhkaar",
+  "description": "A calm, airy companion for daily morning and evening remembrances with local caching, custom gentle reminders, and light/dark reading modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
