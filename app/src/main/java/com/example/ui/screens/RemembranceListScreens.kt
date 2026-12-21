@@ -15,11 +15,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.DuaCategory
 import com.example.data.DuaEntity
@@ -75,11 +78,6 @@ fun RemembranceTabContent(
 ) {
     val completedCount = duas.count { it.isCompleted }
     val title = if (isMorning) "Morning Adhkaar" else "Evening Adhkaar"
-    val subtitle = if (isMorning) {
-        "Begin the day in calm remembrance, warmth, and gratitude."
-    } else {
-        "Slow down at dusk with quiet reflection and peace."
-    }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -87,19 +85,18 @@ fun RemembranceTabContent(
                 .fillMaxSize()
                 .widthIn(max = 680.dp)
                 .testTag(if (isMorning) "morning_list" else "evening_list"),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "hero") {
                 RemembranceHeroBanner(
                     isMorning = isMorning,
                     title = title,
-                    subtitle = subtitle,
                     completedCount = completedCount,
                     totalCount = duas.size,
                     reminderEnabled = if (isMorning) preferences.morningReminderEnabled else preferences.eveningReminderEnabled,
-                    reminderHour = if (isMorning) preferences.morningReminderHour else preferences.eveningReminderHour,
-                    reminderMinute = if (isMorning) preferences.morningReminderMinute else preferences.eveningReminderMinute,
+                    reminderHour = if (isMorning) preferences.morningTime / 60 else preferences.eveningTime / 60,
+                    reminderMinute = if (isMorning) preferences.morningTime % 60 else preferences.eveningTime % 60,
                     onReminderClick = onReminderClick
                 )
             }
@@ -113,42 +110,43 @@ fun RemembranceTabContent(
             }
 
             if (duas.isNotEmpty()) {
-                item(key = "section_header") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = if (isMorning) "Daily Morning List" else "Daily Evening List",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        if (duas.any { it.currentCount > 0 }) {
-                            TextButton(
-                                onClick = onResetAllInCategory,
-                                modifier = Modifier.testTag(
-                                    if (isMorning) "reset_morning_all" else "reset_evening_all"
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = stringResource(R.string.cd_reset_all_counts),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.size(4.dp))
-                                Text("Reset", style = MaterialTheme.typography.labelMedium)
+                itemsIndexed(duas, key = { _, dua -> dua.id }) { index, dua ->
+                    if (index == 0 || dua.subTag != duas[index - 1].subTag) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp).padding(horizontal = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                dua.subTag.ifBlank { dua.category.displayName }.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.widthIn(max = 140.dp)
+                            )
+                            HorizontalDivider(Modifier.weight(1f))
+                            if (index == 0 && duas.any { it.currentCount > 0 }) {
+                                TextButton(
+                                    onClick = onResetAllInCategory,
+                                    modifier = Modifier.testTag(
+                                        if (isMorning) "reset_morning_all" else "reset_evening_all"
+                                    )
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Refresh,
+                                        contentDescription = stringResource(R.string.cd_reset_all_counts),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.size(4.dp))
+                                    Text("Reset", style = MaterialTheme.typography.labelMedium)
+                                }
                             }
                         }
                     }
-                }
-
-                items(items = duas, key = { it.id }) { dua ->
                     DuaCard(
                         dua = dua,
+                        number = index + 1,
+                        grouped = true,
                         arabicScale = preferences.arabicScale,
-                        showTransliteration = preferences.showTransliteration,
-                        showTranslation = preferences.showTranslation,
                         hapticsEnabled = preferences.hapticsEnabled,
                         onCardClick = { onCardClick(dua) },
                         onIncrement = { onIncrement(dua) },
@@ -196,8 +194,8 @@ fun AllDuasTabContent(
                 .fillMaxSize()
                 .widthIn(max = 680.dp)
                 .testTag("all_duas_list"),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "search_bar") {
                 OutlinedTextField(
@@ -306,7 +304,7 @@ fun AllDuasTabContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Cached Library",
+                        text = "All Duas",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -319,12 +317,12 @@ fun AllDuasTabContent(
             }
 
             if (filteredDuas.isNotEmpty()) {
-                items(items = filteredDuas, key = { it.id }) { dua ->
+                itemsIndexed(filteredDuas, key = { _, dua -> dua.id }) { index, dua ->
                     DuaCard(
                         dua = dua,
+                        number = index + 1,
+                        grouped = false,
                         arabicScale = preferences.arabicScale,
-                        showTransliteration = preferences.showTransliteration,
-                        showTranslation = preferences.showTranslation,
                         hapticsEnabled = preferences.hapticsEnabled,
                         onCardClick = { onCardClick(dua) },
                         onIncrement = { onIncrement(dua) },

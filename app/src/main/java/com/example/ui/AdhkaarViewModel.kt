@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class AppTab(val label: String) {
+    TODAY("Today"),
+    SAVED("Saved"),
     MORNING("Morning"),
     EVENING("Evening"),
     ALL_DUAS("All Duas")
@@ -40,7 +42,7 @@ data class AdhkaarUiState(
     val eveningDuas: List<DuaEntity> = emptyList(),
     val filteredAllDuas: List<DuaEntity> = emptyList(),
     val preferences: UserPreferences = UserPreferences(),
-    val selectedTab: AppTab = AppTab.MORNING,
+    val selectedTab: AppTab = AppTab.TODAY,
     val searchQuery: String = "",
     val selectedFilter: AllDuasFilter = AllDuasFilter.ALL,
     val isSettingsOpen: Boolean = false,
@@ -70,7 +72,7 @@ data class AdhkaarUiState(
 }
 
 private data class NavState(
-    val selectedTab: AppTab = AppTab.MORNING,
+    val selectedTab: AppTab = AppTab.TODAY,
     val searchQuery: String = "",
     val selectedFilter: AllDuasFilter = AllDuasFilter.ALL,
     val isSettingsOpen: Boolean = false,
@@ -85,6 +87,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     private val duaRepository: DuaRepository = app.duaRepository
     private val preferencesRepository: PreferencesRepository = app.preferencesRepository
 
+    val log = ReadingLog(application)
     private val _navState = MutableStateFlow(NavState())
     private val _isLoaded = MutableStateFlow(false)
 
@@ -142,6 +145,14 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(30000)
+                if (preferencesRepository.getSnapshot().lastResetDate != DuaRepository.currentDateKey()) {
+                    duaRepository.ensureSeededAndDailyReset()
+                }
+            }
+        }
+        viewModelScope.launch {
             duaRepository.ensureSeededAndDailyReset()
             val prefs = preferencesRepository.getSnapshot()
             ReminderScheduler.syncReminders(app, prefs)
@@ -188,7 +199,26 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun openReader(duaId: Long) {
+        val state = uiState.value
+        val rows = when (state.selectedTab) {
+            AppTab.MORNING -> state.morningDuas
+            AppTab.EVENING -> state.eveningDuas
+            else -> state.filteredAllDuas
+        }
+        begin(duaId, rows.map { it.id })
+    }
+
+    fun begin(duaId: Long, sequence: List<Long>) {
+        log.visit(duaId, sequence)
         _navState.value = _navState.value.copy(activeReaderDuaId = duaId)
+    }
+
+    fun finishReading() {
+        val remaining = log.queue.firstOrNull { id ->
+            id != _navState.value.activeReaderDuaId && uiState.value.duas.any { it.id == id && !it.isCompleted }
+        }
+        if (remaining != null) log.visit(remaining, log.queue)
+        closeReader()
     }
 
     fun closeReader() {
@@ -218,6 +248,11 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     fun incrementDuaCount(dua: DuaEntity) {
         viewModelScope.launch {
             duaRepository.incrementCount(dua)
+            if (_navState.value.activeReaderDuaId == dua.id && dua.currentCount + 1 >= dua.targetCount) {
+                val queue = log.queue.filter { id -> uiState.value.duas.any { it.id == id } }
+                val next = queue.getOrNull(queue.indexOf(dua.id) + 1)
+                if (next != null) begin(next, queue) else finishReading()
+            }
         }
     }
 
@@ -348,11 +383,18 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun offset(morning: Boolean, minutes: Int) {
+        viewModelScope.launch {
+            preferencesRepository.offset(morning, minutes)
+            ReminderScheduler.syncReminders(app, preferencesRepository.getSnapshot())
+        }
+    }
+
     fun updateMorningReminder(enabled: Boolean, hour: Int, minute: Int) {
         viewModelScope.launch {
             preferencesRepository.setMorningReminder(enabled, hour, minute)
             if (enabled) {
-                ReminderScheduler.scheduleNext(app, ReminderType.MORNING, hour, minute)
+                ReminderScheduler.syncReminders(app, preferencesRepository.getSnapshot())
             } else {
                 ReminderScheduler.cancel(app, ReminderType.MORNING)
             }
@@ -363,7 +405,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             preferencesRepository.setEveningReminder(enabled, hour, minute)
             if (enabled) {
-                ReminderScheduler.scheduleNext(app, ReminderType.EVENING, hour, minute)
+                ReminderScheduler.syncReminders(app, preferencesRepository.getSnapshot())
             } else {
                 ReminderScheduler.cancel(app, ReminderType.EVENING)
             }

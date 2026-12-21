@@ -53,13 +53,13 @@ object ReminderScheduler {
     fun syncReminders(context: Context, prefs: UserPreferences) {
         ensureChannels(context)
         if (prefs.morningReminderEnabled) {
-            scheduleNext(context, ReminderType.MORNING, prefs.morningReminderHour, prefs.morningReminderMinute)
+            scheduleNext(context, ReminderType.MORNING, prefs.morningTime / 60, prefs.morningTime % 60)
         } else {
             cancel(context, ReminderType.MORNING)
         }
 
         if (prefs.eveningReminderEnabled) {
-            scheduleNext(context, ReminderType.EVENING, prefs.eveningReminderHour, prefs.eveningReminderMinute)
+            scheduleNext(context, ReminderType.EVENING, prefs.eveningTime / 60, prefs.eveningTime % 60)
         } else {
             cancel(context, ReminderType.EVENING)
         }
@@ -106,6 +106,21 @@ object ReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarmManager.cancel(pendingIntent)
+        alarmManager.cancel(snoozeIntent(context, type, "deliver"))
+        NotificationManagerCompat.from(context).cancel(type.notificationId)
+    }
+
+    private fun snoozeIntent(context: Context, type: ReminderType, action: String): PendingIntent =
+        PendingIntent.getBroadcast(context, type.requestCode,
+            Intent(context, AdhkaarReminderReceiver::class.java).setAction(action)
+                .putExtra(EXTRA_REMINDER_TYPE, type.name),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    fun snooze(context: Context, type: ReminderType) {
+        NotificationManagerCompat.from(context).cancel(type.notificationId)
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 600000L,
+            snoozeIntent(context, type, "deliver"))
     }
 
     fun hasNotificationPermission(context: Context): Boolean {
@@ -160,6 +175,7 @@ object ReminderScheduler {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
+            .addAction(smallIcon, "Snooze 10 min", snoozeIntent(context, type, "snooze"))
             .setContentIntent(contentIntent)
             .build()
 

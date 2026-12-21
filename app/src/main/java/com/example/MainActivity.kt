@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Add
@@ -139,6 +141,14 @@ private fun DuaAdhkaarRoot(
     }
 
     val activeReaderDua = state.activeReaderDua
+    LaunchedEffect(state.duas, state.isLoaded, state.preferences.lastResetDate) {
+        if (state.isLoaded && state.preferences.lastResetDate == com.example.data.DuaRepository.currentDateKey()) {
+            viewModel.log.record(state.duas)
+        }
+    }
+    androidx.activity.compose.BackHandler(
+        enabled = state.selectedTab != AppTab.TODAY && activeReaderDua == null && !state.isSettingsOpen
+    ) { viewModel.selectTab(AppTab.TODAY) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         when {
@@ -150,6 +160,7 @@ private fun DuaAdhkaarRoot(
                     templateSlotCount = state.templateSlotCount,
                     onBack = viewModel::closeSettings,
                     onThemeModeChange = viewModel::setThemeMode,
+                    onOffset = viewModel::offset,
                     onMorningReminderChange = viewModel::updateMorningReminder,
                     onEveningReminderChange = viewModel::updateEveningReminder,
                     onTestNotification = viewModel::sendTestNotification,
@@ -164,7 +175,18 @@ private fun DuaAdhkaarRoot(
             }
 
             activeReaderDua != null -> {
+                val queue = viewModel.log.queue.filter { id -> state.duas.any { it.id == id } }
+                val index = queue.indexOf(activeReaderDua.id)
+                androidx.compose.runtime.key(activeReaderDua.id) {
                 DuaReaderScreen(
+                    learned = activeReaderDua.id in viewModel.log.learned,
+                    toggleLearned = { viewModel.log.toggleLearned(activeReaderDua.id) },
+                    index = index, total = queue.size,
+                    move = { step ->
+                        val id = queue.getOrNull(index + step)
+                        if (id != null) viewModel.begin(id, queue)
+                        else if (step > 0) viewModel.finishReading()
+                    },
                     dua = activeReaderDua,
                     preferences = state.preferences,
                     onBack = viewModel::closeReader,
@@ -174,6 +196,7 @@ private fun DuaAdhkaarRoot(
                     onEdit = { viewModel.openEditDua(activeReaderDua) },
                     onDelete = { viewModel.deleteDua(activeReaderDua) }
                 )
+                }
             }
 
             else -> {
@@ -187,8 +210,8 @@ private fun DuaAdhkaarRoot(
                                 modifier = Modifier.fillMaxHeight()
                             ) {
                                 Spacer(modifier = Modifier.height(16.dp))
-                                AppTab.entries.forEach { tab ->
-                                    val selected = state.selectedTab == tab
+                                listOf(AppTab.TODAY, AppTab.ALL_DUAS, AppTab.SAVED).forEach { tab ->
+                                    val selected = state.selectedTab == tab || (tab == AppTab.ALL_DUAS && state.selectedTab in listOf(AppTab.MORNING, AppTab.EVENING))
                                     NavigationRailItem(
                                         selected = selected,
                                         onClick = { viewModel.selectTab(tab) },
@@ -223,7 +246,7 @@ private fun DuaAdhkaarRoot(
                                                 val defaultCat = when (state.selectedTab) {
                                                     AppTab.MORNING -> DuaCategory.MORNING
                                                     AppTab.EVENING -> DuaCategory.EVENING
-                                                    AppTab.ALL_DUAS -> DuaCategory.GENERAL
+                                                    else -> DuaCategory.GENERAL
                                                 }
                                                 viewModel.openAddDua(defaultCat)
                                             },
@@ -261,8 +284,8 @@ private fun DuaAdhkaarRoot(
                                             containerColor = MaterialTheme.colorScheme.surface,
                                             tonalElevation = 0.dp
                                         ) {
-                                            AppTab.entries.forEach { tab ->
-                                                val selected = state.selectedTab == tab
+                                            listOf(AppTab.TODAY, AppTab.ALL_DUAS, AppTab.SAVED).forEach { tab ->
+                                                val selected = state.selectedTab == tab || (tab == AppTab.ALL_DUAS && state.selectedTab in listOf(AppTab.MORNING, AppTab.EVENING))
                                                 NavigationBarItem(
                                                     selected = selected,
                                                     onClick = { viewModel.selectTab(tab) },
@@ -274,9 +297,9 @@ private fun DuaAdhkaarRoot(
                                                         )
                                                     },
                                                     colors = NavigationBarItemDefaults.colors(
-                                                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        selectedIconColor = MaterialTheme.colorScheme.primary,
                                                         selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                                        indicatorColor = Color.Transparent,
                                                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                                     ),
@@ -296,6 +319,9 @@ private fun DuaAdhkaarRoot(
                                 label = "tab_crossfade"
                             ) { currentTab ->
                                 when (currentTab) {
+                                    AppTab.TODAY, AppTab.SAVED -> com.example.ui.screens.TodayScreen(
+                                        state, viewModel, currentTab == AppTab.SAVED
+                                    )
                                     AppTab.MORNING -> RemembranceTabContent(
                                         isMorning = true,
                                         duas = state.morningDuas,
@@ -375,6 +401,8 @@ private fun DuaAdhkaarRoot(
 @Composable
 private fun TabIcon(tab: AppTab, selected: Boolean) {
     val icon = when (tab) {
+        AppTab.TODAY -> Icons.Outlined.Home
+        AppTab.SAVED -> Icons.Outlined.FavoriteBorder
         AppTab.MORNING -> if (selected) Icons.Rounded.WbSunny else Icons.Outlined.WbSunny
         AppTab.EVENING -> if (selected) Icons.Rounded.Bedtime else Icons.Outlined.Bedtime
         AppTab.ALL_DUAS -> if (selected) Icons.Rounded.AutoStories else Icons.Outlined.AutoStories
@@ -390,5 +418,7 @@ private fun TabIcon(tab: AppTab, selected: Boolean) {
 private fun tabLabel(tab: AppTab): String = when (tab) {
     AppTab.MORNING -> stringResource(R.string.tab_morning)
     AppTab.EVENING -> stringResource(R.string.tab_evening)
-    AppTab.ALL_DUAS -> stringResource(R.string.tab_all_duas)
+    AppTab.ALL_DUAS -> "Library"
+    AppTab.SAVED -> "Saved"
+    AppTab.TODAY -> "Today"
 }

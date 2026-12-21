@@ -13,30 +13,25 @@ class AdhkaarReminderReceiver : BroadcastReceiver() {
         val typeName = intent.getStringExtra(ReminderScheduler.EXTRA_REMINDER_TYPE) ?: return
         val type = runCatching { ReminderType.valueOf(typeName) }.getOrNull() ?: return
 
-        ReminderScheduler.showNotification(context, type)
+
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val prefs = PreferencesRepository(context.applicationContext).getSnapshot()
-                when (type) {
-                    ReminderType.MORNING -> if (prefs.morningReminderEnabled) {
-                        ReminderScheduler.scheduleNext(
-                            context.applicationContext,
-                            ReminderType.MORNING,
-                            prefs.morningReminderHour,
-                            prefs.morningReminderMinute
-                        )
-                    }
-                    ReminderType.EVENING -> if (prefs.eveningReminderEnabled) {
-                        ReminderScheduler.scheduleNext(
-                            context.applicationContext,
-                            ReminderType.EVENING,
-                            prefs.eveningReminderHour,
-                            prefs.eveningReminderMinute
-                        )
-                    }
+                val morning = type == ReminderType.MORNING
+                val enabled = if (morning) prefs.morningReminderEnabled else prefs.eveningReminderEnabled
+                if (!enabled) return@launch
+                if (intent.action == "snooze") {
+                    ReminderScheduler.snooze(context, type)
+                    return@launch
                 }
+                val time = if (morning) prefs.morningTime else prefs.eveningTime
+                if (intent.action != "deliver") ReminderScheduler.scheduleNext(context, type, time / 60, time % 60)
+                val app = context.applicationContext as com.example.DuaAdhkaarApp
+                val rows = app.database.duaDao().getAllSnapshot().filter { it.category.name == type.name }
+                if (prefs.lastResetDate != com.example.data.DuaRepository.currentDateKey() ||
+                    rows.any { !it.isCompleted }) ReminderScheduler.showNotification(context, type)
             } finally {
                 pendingResult.finish()
             }

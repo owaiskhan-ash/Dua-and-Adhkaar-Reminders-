@@ -49,5 +49,10 @@ data class UserPreferences(
     val showTransliteration: Boolean = true,
     val showTranslation: Boolean = true,
     val hapticsEnabled: Boolean = true,
-    val lastResetDate: String = ""
-)
+    val lastResetDate: String = "",
+    val morningOffset: Int = 0,
+    val eveningOffset: Int = 0
+) {
+    val morningTime get() = (morningReminderHour * 60 + morningReminderMinute + morningOffset + 1440) % 1440
+    val eveningTime get() = (eveningReminderHour * 60 + eveningReminderMinute + eveningOffset + 1440) % 1440
+}

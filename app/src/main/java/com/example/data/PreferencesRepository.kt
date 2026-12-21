@@ -19,7 +19,14 @@ private val Context.adhkaarDataStore: DataStore<Preferences> by preferencesDataS
 
 class PreferencesRepository(private val context: Context) {
 
+    suspend fun offset(morning: Boolean, minutes: Int) {
+        val key = if (morning) Keys.MORNING_OFFSET else Keys.EVENING_OFFSET
+        context.adhkaarDataStore.edit { it[key] = minutes }
+    }
+
     private object Keys {
+        val MORNING_OFFSET = intPreferencesKey("morning_offset")
+        val EVENING_OFFSET = intPreferencesKey("evening_offset")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val MORNING_ENABLED = booleanPreferencesKey("morning_reminder_enabled")
         val MORNING_HOUR = intPreferencesKey("morning_reminder_hour")
@@ -48,6 +55,8 @@ class PreferencesRepository(private val context: Context) {
             showTransliteration = prefs[Keys.SHOW_TRANSLITERATION] ?: true,
             showTranslation = prefs[Keys.SHOW_TRANSLATION] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
+            morningOffset = prefs[Keys.MORNING_OFFSET] ?: 0,
+            eveningOffset = prefs[Keys.EVENING_OFFSET] ?: 0,
             lastResetDate = prefs[Keys.LAST_RESET_DATE] ?: ""
         )
     }
