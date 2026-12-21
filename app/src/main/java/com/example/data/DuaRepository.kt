@@ -12,8 +12,11 @@ class DuaRepository(
     val allDuas: Flow<List<DuaEntity>> = duaDao.observeAll()
 
     suspend fun ensureSeededAndDailyReset() {
+        // Ensure any leftover dummy preview rows are removed.
+        duaDao.clearTemplateSlots()
+
         if (duaDao.countAll() == 0) {
-            duaDao.insertAll(DuaSeedData.starterTemplateSlots)
+            duaDao.insertAll(DuaSeedData.authenticDuas)
         }
         val todayKey = currentDateKey()
         val prefs = preferencesRepository.getSnapshot()
@@ -73,8 +76,13 @@ class DuaRepository(
         duaDao.clearTemplateSlots()
     }
 
-    suspend fun restoreTemplateSlots() {
-        duaDao.insertAll(DuaSeedData.starterTemplateSlots)
+    suspend fun restoreAuthenticCollection() {
+        duaDao.clearTemplateSlots()
+        val existingKeys = duaDao.getAllSnapshot().map { it.title to it.arabicText }.toSet()
+        val missing = DuaSeedData.authenticDuas.filter { (it.title to it.arabicText) !in existingKeys }
+        if (missing.isNotEmpty()) {
+            duaDao.insertAll(missing)
+        }
     }
 
     companion object {

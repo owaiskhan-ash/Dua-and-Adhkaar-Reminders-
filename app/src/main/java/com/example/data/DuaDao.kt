@@ -16,6 +16,9 @@ interface DuaDao {
     @Query("SELECT * FROM duas WHERE category = :category ORDER BY sortOrder ASC, id ASC")
     fun observeByCategory(category: DuaCategory): Flow<List<DuaEntity>>
 
+    @Query("SELECT * FROM duas ORDER BY sortOrder ASC, id ASC")
+    suspend fun getAllSnapshot(): List<DuaEntity>
+
     @Query("SELECT COUNT(*) FROM duas")
     suspend fun countAll(): Int
 

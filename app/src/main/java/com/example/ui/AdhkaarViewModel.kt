@@ -311,10 +311,10 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun restoreTemplateSlots() {
+    fun restoreAuthenticCollection() {
         viewModelScope.launch {
-            duaRepository.restoreTemplateSlots()
-            _toastMessage.value = "Preview slots restored"
+            duaRepository.restoreAuthenticCollection()
+            _toastMessage.value = "Authentic collection restored"
         }
     }
 

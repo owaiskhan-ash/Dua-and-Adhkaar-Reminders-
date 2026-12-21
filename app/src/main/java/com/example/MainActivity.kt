@@ -158,8 +158,7 @@ private fun DuaAdhkaarRoot(
                     onShowTranslationChange = viewModel::setShowTranslation,
                     onHapticsChange = viewModel::setHapticsEnabled,
                     onResetAllCounts = viewModel::resetAllCounts,
-                    onClearTemplateSlots = viewModel::clearTemplateSlots,
-                    onRestoreTemplateSlots = viewModel::restoreTemplateSlots,
+                    onRestoreCollection = viewModel::restoreAuthenticCollection,
                     snackbarHostState = snackbarHostState
                 )
             }
@@ -301,7 +300,7 @@ private fun DuaAdhkaarRoot(
                                         isMorning = true,
                                         duas = state.morningDuas,
                                         preferences = state.preferences,
-                                        hasTemplateSlots = state.morningDuas.any { it.isTemplateSlot },
+                                        hasTemplateSlots = false,
                                         onReminderClick = viewModel::openSettings,
                                         onCardClick = { viewModel.openReader(it.id) },
                                         onIncrement = viewModel::incrementDuaCount,
@@ -315,7 +314,7 @@ private fun DuaAdhkaarRoot(
                                         isMorning = false,
                                         duas = state.eveningDuas,
                                         preferences = state.preferences,
-                                        hasTemplateSlots = state.eveningDuas.any { it.isTemplateSlot },
+                                        hasTemplateSlots = false,
                                         onReminderClick = viewModel::openSettings,
                                         onCardClick = { viewModel.openReader(it.id) },
                                         onIncrement = viewModel::incrementDuaCount,

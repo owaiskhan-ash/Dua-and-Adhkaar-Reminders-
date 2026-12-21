@@ -95,8 +95,7 @@ fun SettingsScreen(
     onShowTranslationChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
     onResetAllCounts: () -> Unit,
-    onClearTemplateSlots: () -> Unit,
-    onRestoreTemplateSlots: () -> Unit,
+    onRestoreCollection: () -> Unit,
     snackbarHostState: SnackbarHostState
 ) {
     BackHandler(onBack = onBack)
@@ -314,7 +313,7 @@ fun SettingsScreen(
                         ) {
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                                 Text(
-                                    text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                                    text = "سُبْحَانَ اللهِ الْعَظِيمِ وَبِحَمْدِهِ.",
                                     fontFamily = AmiriFontFamily,
                                     fontSize = (24f * preferences.arabicScale).sp,
                                     lineHeight = (42f * preferences.arabicScale).sp,
@@ -391,20 +390,11 @@ fun SettingsScreen(
                             Text("Reset Today's Counters")
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        if (templateSlotCount > 0) {
-                            TextButton(
-                                onClick = onClearTemplateSlots,
-                                modifier = Modifier.fillMaxWidth().testTag("clear_preview_slots_btn")
-                            ) {
-                                Text("Clear $templateSlotCount Preview Slots")
-                            }
-                        } else {
-                            TextButton(
-                                onClick = onRestoreTemplateSlots,
-                                modifier = Modifier.fillMaxWidth().testTag("restore_preview_slots_btn")
-                            ) {
-                                Text("Restore UI Preview Slots")
-                            }
+                        TextButton(
+                            onClick = onRestoreCollection,
+                            modifier = Modifier.fillMaxWidth().testTag("restore_collection_btn")
+                        ) {
+                            Text("Re-add Authentic Duas Collection")
                         }
                     }
                 }
