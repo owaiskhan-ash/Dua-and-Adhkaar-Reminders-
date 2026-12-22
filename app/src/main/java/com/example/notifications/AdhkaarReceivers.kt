@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.example.data.PreferencesRepository
+import com.example.widget.AdhkaarWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,6 +33,7 @@ class AdhkaarReminderReceiver : BroadcastReceiver() {
                 val rows = app.database.duaDao().getAllSnapshot().filter { it.category.name == type.name }
                 if (prefs.lastResetDate != com.example.data.DuaRepository.currentDateKey() ||
                     rows.any { !it.isCompleted }) ReminderScheduler.showNotification(context, type)
+                AdhkaarWidgetProvider.refreshAll(context.applicationContext)
             } finally {
                 pendingResult.finish()
             }
@@ -47,6 +49,7 @@ class BootRescheduleReceiver : BroadcastReceiver() {
             try {
                 val prefs = PreferencesRepository(context.applicationContext).getSnapshot()
                 ReminderScheduler.syncReminders(context.applicationContext, prefs)
+                AdhkaarWidgetProvider.refreshAll(context.applicationContext)
             } finally {
                 pendingResult.finish()
             }

@@ -6,7 +6,8 @@ import androidx.room.PrimaryKey
 enum class DuaCategory(val displayName: String) {
     MORNING("Morning"),
     EVENING("Evening"),
-    GENERAL("General")
+    GENERAL("General"),
+    RABBANA("Rabbanas")
 }
 
 enum class ThemeMode(val label: String) {

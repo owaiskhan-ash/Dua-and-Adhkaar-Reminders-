@@ -12,6 +12,7 @@ import com.example.data.ThemeMode
 import com.example.data.UserPreferences
 import com.example.notifications.ReminderScheduler
 import com.example.notifications.ReminderType
+import com.example.widget.AdhkaarWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +34,39 @@ enum class AllDuasFilter(val label: String) {
     MORNING("Morning"),
     EVENING("Evening"),
     GENERAL("General"),
+    RABBANA("Rabbanas"),
     FAVORITES("Favorites")
+}
+
+enum class LibraryCollection(val title: String, val subtitle: String) {
+    RABBANAS("Rabbana's", "40 Qur'anic Duas"),
+    NIGHT_SLEEP("Night & Sleep", "Rest & night waking"),
+    DAILY("Daily", "Everyday remembrances"),
+    HOME("Home", "Entering & leaving"),
+    PROTECTION("Protection", "Refuge & safekeeping"),
+    CLOTHING("Clothing", "Dressing & gratitude"),
+    PRAISE("Praise", "Glorifying Allah"),
+    FAVORITES("Favorites", "Your saved duas"),
+    ALL("All Duas", "Full offline library");
+
+    fun matches(dua: DuaEntity): Boolean = when (this) {
+        RABBANAS -> dua.category == DuaCategory.RABBANA
+        NIGHT_SLEEP -> dua.subTag in setOf("Sleep", "Night")
+        DAILY -> dua.category == DuaCategory.GENERAL
+        HOME -> dua.subTag in setOf("Entering Home", "Leaving Home")
+        PROTECTION -> dua.subTag in setOf("Leaving Home", "Lavatory", "Protection")
+        CLOTHING -> dua.subTag == "Clothing"
+        PRAISE -> dua.subTag == "Praise"
+        FAVORITES -> dua.isFavorite
+        ALL -> true
+    }
+
+    val defaultCategory: DuaCategory
+        get() = when (this) {
+            RABBANAS -> DuaCategory.RABBANA
+            NIGHT_SLEEP -> DuaCategory.EVENING
+            else -> DuaCategory.GENERAL
+        }
 }
 
 data class AdhkaarUiState(
@@ -42,9 +75,10 @@ data class AdhkaarUiState(
     val eveningDuas: List<DuaEntity> = emptyList(),
     val filteredAllDuas: List<DuaEntity> = emptyList(),
     val preferences: UserPreferences = UserPreferences(),
-    val selectedTab: AppTab = AppTab.TODAY,
+    val selectedTab: AppTab = AppTab.MORNING,
     val searchQuery: String = "",
     val selectedFilter: AllDuasFilter = AllDuasFilter.ALL,
+    val activeCollection: LibraryCollection? = null,
     val isSettingsOpen: Boolean = false,
     val activeReaderDuaId: Long? = null,
     val isAddEditSheetOpen: Boolean = false,
@@ -72,9 +106,10 @@ data class AdhkaarUiState(
 }
 
 private data class NavState(
-    val selectedTab: AppTab = AppTab.TODAY,
+    val selectedTab: AppTab = AppTab.MORNING,
     val searchQuery: String = "",
     val selectedFilter: AllDuasFilter = AllDuasFilter.ALL,
+    val activeCollection: LibraryCollection? = null,
     val isSettingsOpen: Boolean = false,
     val activeReaderDuaId: Long? = null,
     val isAddEditSheetOpen: Boolean = false,
@@ -105,20 +140,26 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
 
         val query = nav.searchQuery.trim().lowercase()
         val filtered = duas.filter { dua ->
-            val matchesFilter = when (nav.selectedFilter) {
-                AllDuasFilter.ALL -> true
-                AllDuasFilter.MORNING -> dua.category == DuaCategory.MORNING
-                AllDuasFilter.EVENING -> dua.category == DuaCategory.EVENING
-                AllDuasFilter.GENERAL -> dua.category == DuaCategory.GENERAL
-                AllDuasFilter.FAVORITES -> dua.isFavorite
+            val matchesCollection = when {
+                query.isNotEmpty() -> true
+                nav.activeCollection != null -> nav.activeCollection.matches(dua)
+                else -> when (nav.selectedFilter) {
+                    AllDuasFilter.ALL -> true
+                    AllDuasFilter.MORNING -> dua.category == DuaCategory.MORNING
+                    AllDuasFilter.EVENING -> dua.category == DuaCategory.EVENING
+                    AllDuasFilter.GENERAL -> dua.category == DuaCategory.GENERAL
+                    AllDuasFilter.RABBANA -> dua.category == DuaCategory.RABBANA
+                    AllDuasFilter.FAVORITES -> dua.isFavorite
+                }
             }
             val matchesQuery = query.isEmpty() ||
                 dua.title.lowercase().contains(query) ||
                 dua.subTag.lowercase().contains(query) ||
                 dua.translation.lowercase().contains(query) ||
                 dua.transliteration.lowercase().contains(query) ||
+                dua.virtueOrSource.lowercase().contains(query) ||
                 dua.arabicText.contains(nav.searchQuery.trim())
-            matchesFilter && matchesQuery
+            matchesCollection && matchesQuery
         }
 
         AdhkaarUiState(
@@ -130,6 +171,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
             selectedTab = nav.selectedTab,
             searchQuery = nav.searchQuery,
             selectedFilter = nav.selectedFilter,
+            activeCollection = nav.activeCollection,
             isSettingsOpen = nav.isSettingsOpen,
             activeReaderDuaId = nav.activeReaderDuaId,
             isAddEditSheetOpen = nav.isAddEditSheetOpen,
@@ -156,6 +198,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
             duaRepository.ensureSeededAndDailyReset()
             val prefs = preferencesRepository.getSnapshot()
             ReminderScheduler.syncReminders(app, prefs)
+            AdhkaarWidgetProvider.refreshAll(app)
             _isLoaded.value = true
         }
     }
@@ -167,6 +210,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     fun selectTab(tab: AppTab) {
         _navState.value = _navState.value.copy(
             selectedTab = tab,
+            activeCollection = if (tab == AppTab.ALL_DUAS) _navState.value.activeCollection else null,
             isSettingsOpen = false,
             activeReaderDuaId = null
         )
@@ -188,6 +232,20 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
 
     fun selectFilter(filter: AllDuasFilter) {
         _navState.value = _navState.value.copy(selectedFilter = filter)
+    }
+
+    fun openCollection(collection: LibraryCollection) {
+        _navState.value = _navState.value.copy(
+            activeCollection = collection,
+            searchQuery = ""
+        )
+    }
+
+    fun closeCollection() {
+        _navState.value = _navState.value.copy(
+            activeCollection = null,
+            searchQuery = ""
+        )
     }
 
     fun openSettings() {
@@ -248,6 +306,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     fun incrementDuaCount(dua: DuaEntity) {
         viewModelScope.launch {
             duaRepository.incrementCount(dua)
+            AdhkaarWidgetProvider.refreshAll(app)
             if (_navState.value.activeReaderDuaId == dua.id && dua.currentCount + 1 >= dua.targetCount) {
                 val queue = log.queue.filter { id -> uiState.value.duas.any { it.id == id } }
                 val next = queue.getOrNull(queue.indexOf(dua.id) + 1)
@@ -259,6 +318,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     fun resetDuaCount(dua: DuaEntity) {
         viewModelScope.launch {
             duaRepository.resetCount(dua)
+            AdhkaarWidgetProvider.refreshAll(app)
         }
     }
 
@@ -271,6 +331,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     fun resetCategoryCounts(category: DuaCategory) {
         viewModelScope.launch {
             duaRepository.resetCategoryCounts(category)
+            AdhkaarWidgetProvider.refreshAll(app)
             _toastMessage.value = "${category.displayName} counts reset"
         }
     }
@@ -278,6 +339,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
     fun resetAllCounts() {
         viewModelScope.launch {
             duaRepository.resetAllCounts()
+            AdhkaarWidgetProvider.refreshAll(app)
             _toastMessage.value = "All today's counts reset"
         }
     }
@@ -324,6 +386,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
                 )
             }
             duaRepository.saveDua(entity)
+            AdhkaarWidgetProvider.refreshAll(app)
             closeAddEditSheet()
             _toastMessage.value = if (existing == null) "Saved to local cache" else "Dua updated"
         }
@@ -335,6 +398,7 @@ class AdhkaarViewModel(application: Application) : AndroidViewModel(application)
                 closeReader()
             }
             duaRepository.deleteDua(dua)
+            AdhkaarWidgetProvider.refreshAll(app)
             _toastMessage.value = "Removed from cache"
         }
     }

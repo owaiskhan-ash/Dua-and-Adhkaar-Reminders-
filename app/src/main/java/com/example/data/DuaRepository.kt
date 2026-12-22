@@ -15,8 +15,14 @@ class DuaRepository(
         // Ensure any leftover dummy preview rows are removed.
         duaDao.clearTemplateSlots()
 
-        if (duaDao.countAll() == 0) {
-            duaDao.insertAll(DuaSeedData.authenticDuas)
+        val existingKeys = duaDao.getAllSnapshot().map { it.title to it.arabicText }.toSet()
+        if (existingKeys.isEmpty()) {
+            duaDao.insertAll(DuaSeedData.allDuas)
+        } else {
+            val missingRabbanas = RabbanaSeedData.all.filter { (it.title to it.arabicText) !in existingKeys }
+            if (missingRabbanas.isNotEmpty()) {
+                duaDao.insertAll(missingRabbanas)
+            }
         }
         val todayKey = currentDateKey()
         val prefs = preferencesRepository.getSnapshot()
@@ -79,7 +85,7 @@ class DuaRepository(
     suspend fun restoreAuthenticCollection() {
         duaDao.clearTemplateSlots()
         val existingKeys = duaDao.getAllSnapshot().map { it.title to it.arabicText }.toSet()
-        val missing = DuaSeedData.authenticDuas.filter { (it.title to it.arabicText) !in existingKeys }
+        val missing = DuaSeedData.allDuas.filter { (it.title to it.arabicText) !in existingKeys }
         if (missing.isNotEmpty()) {
             duaDao.insertAll(missing)
         }

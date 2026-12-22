@@ -24,4 +24,5 @@
     <string name="notif_morning_body">Begin your morning with calm remembrance and gratitude.</string>
     <string name="notif_evening_title">Evening Adhkaar</string>
     <string name="notif_evening_body">Pause as evening arrives for quiet remembrance and peace.</string>
+    <string name="widget_description">Quick access to Morning and Evening Adhkaar with daily progress.</string>
 </resources>

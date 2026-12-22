@@ -5,6 +5,9 @@ package com.example.data
  * transcribed directly from Imam al-Nawawī's Kitāb al-Adhkār (The Book of Remembrances).
  */
 object DuaSeedData {
+    val allDuas: List<DuaEntity>
+        get() = authenticDuas + RabbanaSeedData.all
+
     val authenticDuas: List<DuaEntity> = listOf(
         // ============================================================
         // MORNING — Waking Up, Dressing & Leaving Home

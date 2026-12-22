@@ -56,9 +56,11 @@ import com.example.data.DuaCategory
 import com.example.data.DuaEntity
 import com.example.data.UserPreferences
 import com.example.ui.AllDuasFilter
+import com.example.ui.DayRhythm
 import com.example.ui.components.DuaCard
 import com.example.ui.components.PreviewReadyNoticeCard
 import com.example.ui.components.RemembranceHeroBanner
+import com.example.ui.components.StreakOverviewCard
 import com.example.ui.theme.AdhkaarTheme
 
 @Composable
@@ -67,6 +69,10 @@ fun RemembranceTabContent(
     duas: List<DuaEntity>,
     preferences: UserPreferences,
     hasTemplateSlots: Boolean,
+    streakDays: Int,
+    readToday: Int,
+    rhythm: List<DayRhythm>,
+    onOpenHistory: () -> Unit,
     onReminderClick: () -> Unit,
     onCardClick: (DuaEntity) -> Unit,
     onIncrement: (DuaEntity) -> Unit,
@@ -98,6 +104,15 @@ fun RemembranceTabContent(
                     reminderHour = if (isMorning) preferences.morningTime / 60 else preferences.eveningTime / 60,
                     reminderMinute = if (isMorning) preferences.morningTime % 60 else preferences.eveningTime % 60,
                     onReminderClick = onReminderClick
+                )
+            }
+
+            item(key = "streak_overview") {
+                StreakOverviewCard(
+                    streakDays = streakDays,
+                    readToday = readToday,
+                    rhythm = rhythm,
+                    onOpenHistory = onOpenHistory
                 )
             }
 

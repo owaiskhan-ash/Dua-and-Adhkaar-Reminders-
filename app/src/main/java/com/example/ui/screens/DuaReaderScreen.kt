@@ -1,12 +1,14 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
-
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -46,12 +50,17 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -64,6 +73,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import com.example.R
 import com.example.data.DuaCategory
 import com.example.data.DuaEntity
@@ -72,42 +82,86 @@ import com.example.ui.components.CategoryAccentColors
 import com.example.ui.components.CounterRingButton
 import com.example.ui.theme.AdhkaarTheme
 import com.example.ui.theme.AmiriFontFamily
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DuaReaderScreen(
-    learned: Boolean, toggleLearned: () -> Unit,
-    index: Int, total: Int, move: (Int) -> Unit,
-    dua: DuaEntity,
+    duasQueue: List<DuaEntity>,
+    activeDuaId: Long,
+    learnedIds: List<Long>,
+    toggleLearned: (Long) -> Unit,
+    onPageChanged: (Long) -> Unit,
+    onFinish: () -> Unit,
     preferences: UserPreferences,
     onBack: () -> Unit,
-    onIncrement: () -> Unit,
-    onReset: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onIncrement: (DuaEntity) -> Unit,
+    onReset: (DuaEntity) -> Unit,
+    onToggleFavorite: (DuaEntity) -> Unit,
+    onEdit: (DuaEntity) -> Unit,
+    onDelete: (DuaEntity) -> Unit
 ) {
+    if (duasQueue.isEmpty()) return
+
+    val initialIndex = remember(activeDuaId, duasQueue.size) {
+        duasQueue.indexOfFirst { it.id == activeDuaId }.coerceAtLeast(0)
+    }
+    val pagerState = rememberPagerState(
+        initialPage = initialIndex,
+        pageCount = { duasQueue.size }
+    )
+    val scope = rememberCoroutineScope()
+
+    // Sync pager when activeDuaId changes externally (e.g., auto-advance after completion)
+    LaunchedEffect(activeDuaId, duasQueue) {
+        val target = duasQueue.indexOfFirst { it.id == activeDuaId }
+        if (target >= 0 && target != pagerState.currentPage && target != pagerState.targetPage) {
+            pagerState.animateScrollToPage(
+                page = target,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+            )
+        }
+    }
+
+    // Notify ViewModel / ReadingLog when user swipes to a different page
+    LaunchedEffect(pagerState, duasQueue) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                val item = duasQueue.getOrNull(page)
+                if (item != null && item.id != activeDuaId) {
+                    onPageChanged(item.id)
+                }
+            }
+    }
+
+    val currentDua = duasQueue.getOrElse(pagerState.currentPage) { duasQueue.first() }
+    val currentIndex = pagerState.currentPage
+    val total = duasQueue.size
+
     KeepReaderAwake()
-    var mode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ReadingMode.Read) }
+    var mode by rememberSaveable { mutableStateOf(ReadingMode.Read) }
     if (mode != ReadingMode.Read) {
-        ReadingPractice(dua, preferences, mode, learned, toggleLearned) { mode = ReadingMode.Read }
+        ReadingPractice(
+            dua = currentDua,
+            prefs = preferences,
+            mode = mode,
+            learned = currentDua.id in learnedIds,
+            onToggle = { toggleLearned(currentDua.id) }
+        ) { mode = ReadingMode.Read }
         return
     }
+
     BackHandler(onBack = onBack)
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    val (accent, badgeBg, badgeFg) = CategoryAccentColors(dua.category)
+    val (accent, badgeBg, badgeFg) = CategoryAccentColors(currentDua.category)
     val ext = AdhkaarTheme.extendedColors
     val haptics = LocalHapticFeedback.current
 
     Scaffold(
-        modifier = Modifier.pointerInput(dua.id) {
-            var dx = 0f
-            detectHorizontalDragGestures(
-                onDragStart = { dx = 0f },
-                onDragEnd = { if (kotlin.math.abs(dx) > 64.dp.toPx()) move(if (dx < 0) 1 else -1) }
-            ) { _, amount -> dx += amount }
-        },
         contentWindowInsets = WindowInsets.safeDrawing,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -127,31 +181,37 @@ fun DuaReaderScreen(
                     }
                 },
                 title = {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = badgeBg
-                    ) {
-                        Text(
-                            text = "${dua.category.displayName} · ${dua.subTag}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = badgeFg,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                        )
+                    AnimatedContent(
+                        targetState = Triple(currentDua.category.displayName, currentDua.subTag, badgeBg to badgeFg),
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "reader_badge"
+                    ) { (catName, tag, pillColors) ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = pillColors.first
+                        ) {
+                            Text(
+                                text = "$catName · $tag",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = pillColors.second,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            )
+                        }
                     }
                 },
                 actions = {
                     IconButton(
-                        onClick = onToggleFavorite,
+                        onClick = { onToggleFavorite(currentDua) },
                         modifier = Modifier.testTag("reader_favorite_btn")
                     ) {
                         Icon(
-                            imageVector = if (dua.isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            imageVector = if (currentDua.isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                             contentDescription = stringResource(R.string.cd_favorite),
-                            tint = if (dua.isFavorite) accent else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (currentDua.isFavorite) accent else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(
-                        onClick = onEdit,
+                        onClick = { onEdit(currentDua) },
                         modifier = Modifier.testTag("reader_edit_btn")
                     ) {
                         Icon(
@@ -179,180 +239,219 @@ fun DuaReaderScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(enabled = index > 0, onClick = { move(-1) }) { Text("Previous") }
-                    Text("${index + 1} / $total")
-                    TextButton(onClick = { move(1) }) { Text(if (index + 1 == total) "Finish" else "Next") }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            enabled = currentIndex > 0,
+                            onClick = {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(
+                                        (currentIndex - 1).coerceAtLeast(0),
+                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                                    )
+                                }
+                            },
+                            modifier = Modifier.testTag("reader_prev_btn")
+                        ) { Text("Previous") }
                         Text(
-                            text = if (dua.isCompleted) "Completed" else "Tap to count",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (dua.isCompleted) accent else MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Target: ${dua.targetCount}×",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "${currentIndex + 1} / $total",
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        TextButton(
+                            onClick = {
+                                if (currentIndex + 1 < total) {
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(
+                                            currentIndex + 1,
+                                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                                        )
+                                    }
+                                } else {
+                                    onFinish()
+                                }
+                            },
+                            modifier = Modifier.testTag("reader_next_btn")
+                        ) { Text(if (currentIndex + 1 == total) "Finish" else "Next") }
                     }
 
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 24.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        IconButton(
-                            onClick = onReset,
-                            enabled = dua.currentCount > 0,
-                            modifier = Modifier.testTag("reader_reset_btn")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = stringResource(R.string.cd_reset_count)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = if (currentDua.isCompleted) "Completed" else "Tap to count",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (currentDua.isCompleted) accent else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Target: ${currentDua.targetCount}× · Swipe to browse",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
-                        CounterRingButton(
-                            current = dua.currentCount,
-                            target = dua.targetCount,
-                            accent = accent,
-                            completedBg = badgeBg,
-                            completedFg = badgeFg,
-                            size = 82.dp,
-                            onClick = {
-                                if (preferences.hapticsEnabled) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                                onIncrement()
-                            },
-                            testTag = "reader_counter_btn"
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            IconButton(
+                                onClick = { onReset(currentDua) },
+                                enabled = currentDua.currentCount > 0,
+                                modifier = Modifier.testTag("reader_reset_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = stringResource(R.string.cd_reset_count)
+                                )
+                            }
+
+                            CounterRingButton(
+                                current = currentDua.currentCount,
+                                target = currentDua.targetCount,
+                                accent = accent,
+                                completedBg = badgeBg,
+                                completedFg = badgeFg,
+                                size = 82.dp,
+                                onClick = {
+                                    if (preferences.hapticsEnabled) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    onIncrement(currentDua)
+                                },
+                                testTag = "reader_counter_btn"
+                            )
+                        }
                     }
-                }
                 }
             }
         }
     ) { innerPadding ->
-        Box(
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Column(
+                .padding(innerPadding)
+                .testTag("reader_pager")
+        ) { page ->
+            val dua = duasQueue[page]
+            val (pageAccent, _, _) = CategoryAccentColors(dua.category)
+            val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                .absoluteValue
+                .coerceIn(0f, 1f)
+
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 640.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .graphicsLayer {
+                        val scale = lerp(0.96f, 1f, 1f - pageOffset)
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = lerp(0.72f, 1f, 1f - pageOffset)
+                    },
+                contentAlignment = Alignment.TopCenter
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    TextButton(onClick = { mode = ReadingMode.Focus }) { Text("Focus") }
-                    TextButton(onClick = { mode = ReadingMode.Memorize }) { Text("Memorize") }
-                }
-                if (dua.category == DuaCategory.MORNING || dua.category == DuaCategory.EVENING) {
-                    val iconRes = if (dua.category == DuaCategory.MORNING) {
-                        R.drawable.img_morning_icon
-                    } else {
-                        R.drawable.img_evening_icon
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 640.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        Image(
-                            painter = painterResource(id = iconRes),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(56.dp)
-                        )
+                        TextButton(onClick = { mode = ReadingMode.Focus }) { Text("Focus") }
+                        TextButton(onClick = { mode = ReadingMode.Memorize }) { Text("Memorize") }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
 
-                Text(
-                    text = dua.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
-                )
-
-                if (dua.isTemplateSlot) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            text = "Preview Slot · Tap edit to personalize",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(26.dp))
-
-                if (dua.arabicText.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = ext.subtleSurface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            Text(
-                                text = dua.arabicText,
-                                fontFamily = AmiriFontFamily,
-                                fontSize = (30f * preferences.arabicScale).sp,
-                                lineHeight = (54f * preferences.arabicScale).sp,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 22.dp, vertical = 28.dp)
+                    if (dua.category == DuaCategory.MORNING || dua.category == DuaCategory.EVENING) {
+                        val iconRes = if (dua.category == DuaCategory.MORNING) {
+                            R.drawable.img_morning_icon
+                        } else {
+                            R.drawable.img_evening_icon
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Image(
+                                painter = painterResource(id = iconRes),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(56.dp)
                             )
                         }
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
-                }
 
-                if (preferences.showTransliteration && dua.transliteration.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(22.dp))
                     Text(
-                        text = dua.transliteration,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                if (preferences.showTranslation && dua.translation.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider(
-                        modifier = Modifier.fillMaxWidth(0.32f),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = dua.translation,
-                        style = MaterialTheme.typography.bodyLarge,
+                        text = dua.title,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center
                     )
-                }
 
-                Column {
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    if (dua.arabicText.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(24.dp),
+                            color = ext.subtleSurface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                Text(
+                                    text = dua.arabicText,
+                                    fontFamily = AmiriFontFamily,
+                                    fontSize = (30f * preferences.arabicScale).sp,
+                                    lineHeight = (54f * preferences.arabicScale).sp,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 22.dp, vertical = 28.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (preferences.showTransliteration && dua.transliteration.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(22.dp))
+                        Text(
+                            text = dua.transliteration,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    if (preferences.showTranslation && dua.translation.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(
+                            modifier = Modifier.fillMaxWidth(0.32f),
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = dua.translation,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(28.dp))
                     Surface(
                         shape = RoundedCornerShape(18.dp),
@@ -367,21 +466,23 @@ fun DuaReaderScreen(
                             Text(
                                 text = "Source & authenticity",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = accent
+                                color = pageAccent
                             )
                             Text(
                                 text = dua.virtueOrSource.ifBlank { "No reference provided" } +
-                                    if (Regex("ḥasan|ṣaḥīḥ|weak|ḍaʿīf", RegexOption.IGNORE_CASE).containsMatchIn(dua.virtueOrSource))
+                                    if (Regex("ḥasan|ṣaḥīḥ|weak|ḍaʿīf", RegexOption.IGNORE_CASE).containsMatchIn(dua.virtueOrSource)) {
                                         "\nGrading quoted from the saved reference."
-                                    else "\nNo grading recorded.",
+                                    } else {
+                                        "\nNo grading recorded."
+                                    },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
+                }
             }
         }
     }
@@ -392,7 +493,7 @@ fun DuaReaderScreen(
             title = { Text("Remove from cache?", style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Text(
-                    "\"${dua.title}\" will be removed from your local library.",
+                    "\"${currentDua.title}\" will be removed from your local library.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -405,7 +506,7 @@ fun DuaReaderScreen(
                 TextButton(
                     onClick = {
                         showDeleteConfirm = false
-                        onDelete()
+                        onDelete(currentDua)
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.testTag("confirm_delete_dua_btn")

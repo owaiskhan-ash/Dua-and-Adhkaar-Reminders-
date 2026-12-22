@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -90,6 +91,11 @@ fun CategoryAccentColors(category: DuaCategory): Triple<Color, Color, Color> {
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer
         )
+        DuaCategory.RABBANA -> Triple(
+            MaterialTheme.colorScheme.secondary,
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer
+        )
     }
 }
 
@@ -112,6 +118,7 @@ fun RemembranceHeroBanner(
     val accent = if (isMorning) ext.morningAccent else ext.eveningAccent
     val progress by animateFloatAsState(
         targetValue = completedCount.toFloat() / totalCount.coerceAtLeast(1),
+        animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "banner_progress"
     )
     Box(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(background)) {
@@ -200,7 +207,10 @@ fun DuaCard(
         .ifBlank { dua.subTag.ifBlank { dua.category.displayName } }
 
     Surface(
-        modifier = modifier.fillMaxWidth().testTag("dua_card_${dua.id}"),
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
+            .testTag("dua_card_${dua.id}"),
         shape = RoundedCornerShape(15.dp),
         color = if (complete) colors.primaryContainer.copy(alpha = 0.35f) else colors.surface,
         border = BorderStroke(1.dp, if (complete) colors.primaryContainer else colors.outlineVariant),
