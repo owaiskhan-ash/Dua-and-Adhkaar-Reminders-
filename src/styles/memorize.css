@@ -1,0 +1,83 @@
+/* Memorize: the verse on a slate, with lids over the words you are testing yourself on.
+   A lid is as wide as the word beneath it, so the shape of the verse stays readable.
+   Everything that moves here uses opacity, scale, translate or rotate, and the --bounce spring. */
+
+:root, [data-theme="light"] {
+  --lid: linear-gradient(rgba(58, 103, 86, .19), rgba(58, 103, 86, .1));
+  --lid-rim: inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(58, 103, 86, .13), 0 3px 5px -3px rgba(var(--shade), .4);
+  --lid-dot: rgba(40, 80, 63, .62);
+  --seal: rgba(239, 206, 139, .36); --seal-rim: rgba(203, 160, 62, .6); --seal-ink: #6B4E0C;
+  --done: linear-gradient(#F6DC9C, #DDAE44); --done-ink: #3B2A05;
+}
+
+/* ---------- the verse ---------- */
+/* A short verse sits in the middle of the page like a flashcard; a long one simply starts at the top. */
+.mem-scroll { display: flex; flex-direction: column; justify-content: center; min-height: 100%; padding-bottom: 168px; }
+.mem-seal, .mem-more { align-self: center; }
+.mem-title { font-size: 20px; line-height: 28px; margin-bottom: 14px; }
+.mem-seal { display: inline-flex; align-items: center; gap: 5px; margin: -4px 0 14px; padding: 4px 12px 4px 8px; border-radius: 999px; background: var(--seal); box-shadow: inset 0 0 0 1px var(--seal-rim); color: var(--seal-ink); font-size: 12px; font-weight: 650; }
+
+.mem-slate { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .12em; padding: 12px 10px; border: 1px solid var(--rim-sunk); border-radius: 24px; background: var(--glass-sunk); box-shadow: var(--sunk); font-family: var(--font-arabic); color: var(--on-bg); transition: border-color .5s ease; }
+.mem-slate.learned { border-color: var(--seal-rim); }
+.mw { position: relative; padding: 0 .16em; }
+button.mw { min-width: 1.5em; border-radius: .5em; cursor: pointer; }
+.mw-word { display: block; }
+.mw-lid { position: absolute; inset: .37em .03em; border-radius: .46em; background: var(--lid); box-shadow: var(--lid-rim); }
+/* a row of dots, spread evenly however wide the word is */
+.mw-lid::after { content: ""; position: absolute; inset: 0 .32em; background: radial-gradient(circle, var(--lid-dot) 1.7px, transparent 2.3px) center / 10px 10px space no-repeat; }
+
+.mw.cover .mw-word { opacity: 0; scale: .7; translate: 0 .24em; }
+.mw.cover.open .mw-word { opacity: 1; scale: 1; translate: 0 0; color: var(--primary); }  /* tinted: this one was looked at */
+.mw.cover.open .mw-lid { opacity: 0; scale: .5; translate: 0 -.56em; rotate: -10deg; }
+
+.mem-meta { margin: 14px 0 0; font-size: 13px; line-height: 20px; color: var(--on-variant); font-variant-numeric: tabular-nums; }
+.mem-meta b { font-weight: 650; color: var(--on-bg); }
+.mem-more { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; padding: 9px 8px 9px 14px; border-radius: 999px; color: var(--primary); font-size: 13px; font-weight: 600; }
+.mem-more[aria-expanded="true"] svg { rotate: 90deg; }
+.mem-meaning { margin-top: 4px; }
+
+/* ---------- the controls: a glass bar floating over the page ---------- */
+.mem-bar { position: absolute; inset: auto 10px calc(10px + env(safe-area-inset-bottom)); z-index: 20; display: grid; gap: 10px; padding: 12px; border: 1px solid var(--rim); border-radius: 30px; background: var(--float) border-box no-repeat; box-shadow: var(--lift-float); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+.phone:has(.mem-bar) .toast { bottom: calc(160px + env(safe-area-inset-bottom)); }
+.mem-row { display: flex; align-items: center; gap: 8px; }
+.mem-label { flex: none; width: 46px; padding-left: 6px; text-align: left; font-size: 12.5px; font-weight: 650; color: var(--on-variant); }
+
+.mem-levels { position: relative; flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; border: 1px solid var(--rim-sunk); border-radius: 999px; background: var(--glass-sunk); box-shadow: var(--sunk); }
+.mem-levels button { position: relative; height: 38px; border-radius: 999px; font-size: 13px; font-weight: 550; color: var(--on-variant); }
+.mem-levels button[aria-checked="true"] { color: var(--on-primary-container); font-weight: 650; }
+.mem-thumb { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) / 4); border-radius: 999px; background: var(--glass-raised); box-shadow: var(--lift-chip); translate: calc(var(--at) * 100%) 0; }
+
+.mem-tool, .mem-done { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 46px; border-radius: 999px; font-size: 13.5px; font-weight: 650; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.mem-tool { flex: none; padding: 0 14px 0 12px; border: 1px solid var(--rim); background: var(--glass-thin); box-shadow: var(--lift-chip); color: var(--primary); }
+.mem-tool:disabled { opacity: .4; cursor: default; }
+.mem-tool[aria-pressed="true"] { background: var(--primary-container); color: var(--on-primary-container); }
+.mem-done { flex: 1; min-width: 0; background: var(--button); box-shadow: var(--lift-button); color: var(--on-primary-fill); white-space: nowrap; }
+.mem-done svg { display: none; }
+.mem-done.on { background: var(--done); color: var(--done-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 10px 18px -10px rgba(170, 120, 20, .8); }
+.mem-done.on svg { display: block; }
+@media (max-width: 380px) { .mem-tool svg { display: none; } .mem-tool { padding: 0 13px; } }
+
+/* ---------- movement ---------- */
+:is([data-fx="full"], [data-fx="lite"]) {
+  & .mem-slate { animation: mem-rise .7s var(--bounce) .04s backwards; }
+  & .mem-bar { animation: mem-bar-in .8s var(--bounce) .08s backwards; }
+  & .mem-seal, & .mem-done.on svg { animation: mem-stamp .65s var(--bounce) backwards; }
+  & .mem-meaning { animation: mem-rise .55s var(--bounce) backwards; }
+
+  /* a lid pops off, and the word springs up from under it */
+  & .mw-word { transition: opacity .18s ease, scale .62s var(--bounce), translate .62s var(--bounce), color .3s ease; }
+  & .mw-lid { transition: opacity .2s ease, scale .58s var(--bounce), translate .58s var(--bounce), rotate .58s var(--bounce); animation: mem-lid-in .62s var(--bounce) calc(var(--i) * 26ms) backwards; }
+  & .mw.cover:active .mw-lid { scale: .88; transition-duration: .08s; }
+  /* Peek lifts them in a wave along the verse */
+  & .mem-slate.peeking :is(.mw-word, .mw-lid) { transition-delay: calc(var(--i) * 14ms); }
+
+  & .mem-thumb { transition: translate .62s var(--bounce); }
+  & .mem-levels button { transition: color .25s ease, scale .5s var(--bounce); }
+  & .mem-more svg { transition: rotate .5s var(--bounce); }
+  & :is(.mem-tool, .mem-done) { transition: scale .5s var(--bounce), background-color .25s ease; }
+  & :is(.mem-tool:not(:disabled), .mem-done, .mem-levels button):active { scale: .92; transition-duration: .08s; }
+}
+@keyframes mem-rise { from { opacity: 0; scale: .94; translate: 0 22px; } }
+@keyframes mem-bar-in { from { translate: 0 150px; } }
+@keyframes mem-stamp { from { opacity: 0; scale: .2; rotate: -38deg; } }
+@keyframes mem-lid-in { from { opacity: 0; scale: .3; translate: 0 -.8em; } }
