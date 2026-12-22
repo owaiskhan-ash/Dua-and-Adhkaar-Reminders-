@@ -263,20 +263,20 @@ private fun LibraryHubGrid(
             entries.count { it.isCompleted }, accent, icon) { onSelectCollection(collection) }
     }
 
-    val rows = listOf(
-        CollectionCardSpec("morning", "Morning", morningDuas.size, morningDuas.count { it.isCompleted },
-            colors.secondary, Icons.Outlined.WbSunny, onOpenMorning),
-        CollectionCardSpec("evening", "Evening", eveningDuas.size, eveningDuas.count { it.isCompleted },
-            colors.tertiary, Icons.Outlined.Bedtime, onOpenEvening),
-        tile(LibraryCollection.NIGHT_SLEEP, Icons.Outlined.NightlightRound, lavender),
-        tile(LibraryCollection.DAILY, Icons.Outlined.WbTwilight, colors.primary),
-        tile(LibraryCollection.HOME, Icons.Outlined.Home, colors.secondary),
-        tile(LibraryCollection.PROTECTION, Icons.Outlined.Shield, colors.tertiary),
-        tile(LibraryCollection.CLOTHING, Icons.Outlined.Checkroom, lavender),
-        tile(LibraryCollection.PRAISE, Icons.Outlined.AutoAwesome, colors.secondary),
-        tile(LibraryCollection.FAVORITES, Icons.Outlined.FavoriteBorder, rose),
-        tile(LibraryCollection.ALL, Icons.AutoMirrored.Outlined.MenuBook, colors.primary)
-    ).chunked(2)
+    // Bento hub: Morning & Clothing & All Duas span full width, Evening is a tall
+    // tile beside a Night & Sleep / Daily stack, the rest are regular pairs.
+    val morningSpec = CollectionCardSpec("morning", "Morning", morningDuas.size,
+        morningDuas.count { it.isCompleted }, colors.secondary, Icons.Outlined.WbSunny, onOpenMorning)
+    val eveningSpec = CollectionCardSpec("evening", "Evening", eveningDuas.size,
+        eveningDuas.count { it.isCompleted }, colors.tertiary, Icons.Outlined.Bedtime, onOpenEvening)
+    val nightSleepSpec = tile(LibraryCollection.NIGHT_SLEEP, Icons.Outlined.NightlightRound, lavender)
+    val dailySpec = tile(LibraryCollection.DAILY, Icons.Outlined.WbTwilight, colors.primary)
+    val homeSpec = tile(LibraryCollection.HOME, Icons.Outlined.Home, colors.secondary)
+    val protectionSpec = tile(LibraryCollection.PROTECTION, Icons.Outlined.Shield, colors.tertiary)
+    val clothingSpec = tile(LibraryCollection.CLOTHING, Icons.Outlined.Checkroom, lavender)
+    val praiseSpec = tile(LibraryCollection.PRAISE, Icons.Outlined.AutoAwesome, colors.secondary)
+    val favoritesSpec = tile(LibraryCollection.FAVORITES, Icons.Outlined.FavoriteBorder, rose)
+    val allSpec = tile(LibraryCollection.ALL, Icons.AutoMirrored.Outlined.MenuBook, colors.primary)
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
@@ -296,11 +296,38 @@ private fun LibraryHubGrid(
                     color = colors.onSurfaceVariant)
             }
         }
-        itemsIndexed(rows, key = { index, _ -> "row_$index" }) { _, pair ->
+        item(key = "bento_morning_wide") {
+            CollectionGridCard(morningSpec, Modifier.fillMaxWidth(), wide = true)
+        }
+        item(key = "bento_evening_tall") {
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { spec -> CollectionGridCard(spec, Modifier.weight(1f).fillMaxHeight()) }
+                CollectionGridCard(eveningSpec, Modifier.weight(1f).fillMaxHeight(), tall = true)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CollectionGridCard(nightSleepSpec, Modifier.fillMaxWidth())
+                    CollectionGridCard(dailySpec, Modifier.fillMaxWidth())
+                }
             }
+        }
+        item(key = "bento_home_protection") {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CollectionGridCard(homeSpec, Modifier.weight(1f).fillMaxHeight())
+                CollectionGridCard(protectionSpec, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+        item(key = "bento_clothing_wide") {
+            CollectionGridCard(clothingSpec, Modifier.fillMaxWidth(), wide = true)
+        }
+        item(key = "bento_praise_favorites") {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CollectionGridCard(praiseSpec, Modifier.weight(1f).fillMaxHeight())
+                CollectionGridCard(favoritesSpec, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+        item(key = "bento_all_wide") {
+            CollectionGridCard(allSpec, Modifier.fillMaxWidth(), wide = true)
         }
     }
 }
@@ -349,29 +376,60 @@ private fun FeaturedRabbanaCard(count: Int, completedCount: Int, onClick: () -> 
 }
 
 @Composable
-private fun CollectionGridCard(spec: CollectionCardSpec, modifier: Modifier = Modifier) {
+private fun CollectionGridCard(
+    spec: CollectionCardSpec,
+    modifier: Modifier = Modifier,
+    tall: Boolean = false,
+    wide: Boolean = false
+) {
     val colors = MaterialTheme.colorScheme
+    val minHeight = when {
+        tall -> 178.dp // matches two regular tiles + spacing (84 + 10 + 84)
+        wide -> 92.dp
+        else -> 84.dp
+    }
+    val iconBoxSize = if (tall || wide) 48.dp else 36.dp
+    val iconSize = if (tall || wide) 24.dp else 20.dp
+    val subtitle = when {
+        spec.completed > 0 -> "${spec.completed} of ${spec.count} read"
+        spec.count == 1 -> "1 dua"
+        else -> "${spec.count} duas"
+    }
     Surface(
         onClick = spec.onClick,
         shape = RoundedCornerShape(16.dp),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant),
-        modifier = modifier.heightIn(min = 81.dp).testTag("collection_card_${spec.key}")
+        modifier = modifier.heightIn(min = minHeight).testTag("collection_card_${spec.key}")
     ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Box(Modifier.size(36.dp).background(spec.accent.copy(alpha = .11f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center) {
-                Icon(spec.icon, null, tint = spec.accent, modifier = Modifier.size(20.dp))
+        if (tall) {
+            Column(Modifier.padding(14.dp)) {
+                Box(Modifier.size(iconBoxSize).background(spec.accent.copy(alpha = .11f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(spec.icon, null, tint = spec.accent, modifier = Modifier.size(iconSize))
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(spec.title, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(spec.title, style = MaterialTheme.typography.titleSmall)
-                Text(when {
-                    spec.completed > 0 -> "${spec.completed} of ${spec.count} read"
-                    spec.count == 1 -> "1 dua"
-                    else -> "${spec.count} duas"
-                }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        } else {
+            Row(Modifier.padding(horizontal = if (wide) 16.dp else 10.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 9.dp)) {
+                Box(Modifier.size(iconBoxSize).background(spec.accent.copy(alpha = .11f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(spec.icon, null, tint = spec.accent, modifier = Modifier.size(iconSize))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(spec.title,
+                        style = if (wide) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                if (wide) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null,
+                        tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                }
             }
         }
     }
