@@ -77,3 +77,16 @@ jobs:
           name: dua-and-adhkaar-apk
           path: release/dua-and-adhkaar-v1.0.0.apk
           if-no-files-found: error
+
+      - name: Publish APK to download branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B apk-builds
+          mkdir -p releases
+          cp release/dua-and-adhkaar-v1.0.0.apk releases/
+          git add -f releases/dua-and-adhkaar-v1.0.0.apk
+          git commit -m "Publish signed APK v1.0.0"
+          git push -f origin apk-builds
