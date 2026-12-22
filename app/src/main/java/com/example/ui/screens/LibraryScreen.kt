@@ -2,11 +2,13 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,7 +50,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -61,21 +63,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
 import com.example.data.DuaCategory
 import com.example.data.DuaEntity
 import com.example.data.UserPreferences
@@ -87,14 +84,10 @@ import com.example.ui.theme.AmiriFontFamily
 private data class CollectionCardSpec(
     val key: String,
     val title: String,
-    val subtitle: String,
     val count: Int,
     val completed: Int,
-    val containerColor: Color,
-    val badgeBg: Color,
-    val accentColor: Color,
-    val iconRes: Int? = null,
-    val iconVector: ImageVector? = null,
+    val accent: Color,
+    val icon: ImageVector,
     val onClick: () -> Unit
 )
 
@@ -157,8 +150,7 @@ fun LibraryScreen(
                         eveningDuas = eveningDuas,
                         onOpenMorning = onOpenMorning,
                         onOpenEvening = onOpenEvening,
-                        onSelectCollection = onSelectCollection,
-                        onAddDua = { onAddDua(DuaCategory.GENERAL) }
+                        onSelectCollection = onSelectCollection
                     )
 
                     LibraryViewMode.COLLECTION -> {
@@ -257,323 +249,99 @@ private fun LibraryHubGrid(
     eveningDuas: List<DuaEntity>,
     onOpenMorning: () -> Unit,
     onOpenEvening: () -> Unit,
-    onSelectCollection: (LibraryCollection) -> Unit,
-    onAddDua: () -> Unit
+    onSelectCollection: (LibraryCollection) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val ext = AdhkaarTheme.extendedColors
+    val dark = AdhkaarTheme.extendedColors.isDark
+    val lavender = if (dark) Color(0xFFCAB8EF) else Color(0xFF716098)
+    val rose = if (dark) Color(0xFFF4A3AD) else Color(0xFFB25360)
+    val rabbana = allDuas.filter { LibraryCollection.RABBANAS.matches(it) }
 
-    val rabbanaDuas = remember(allDuas) { allDuas.filter { LibraryCollection.RABBANAS.matches(it) } }
-    val rabbanaCompleted = remember(rabbanaDuas) { rabbanaDuas.count { it.isCompleted } }
-
-    val cardSpecs = remember(allDuas, morningDuas, eveningDuas, colors, ext) {
-        fun spec(
-            collection: LibraryCollection,
-            icon: ImageVector,
-            container: Color,
-            badgeBg: Color,
-            accent: Color
-        ): CollectionCardSpec {
-            val matched = allDuas.filter { collection.matches(it) }
-            return CollectionCardSpec(
-                key = collection.name.lowercase(),
-                title = collection.title,
-                subtitle = collection.subtitle,
-                count = matched.size,
-                completed = matched.count { it.isCompleted },
-                containerColor = container,
-                badgeBg = badgeBg,
-                accentColor = accent,
-                iconVector = icon,
-                onClick = { onSelectCollection(collection) }
-            )
-        }
-
-        listOf(
-            CollectionCardSpec(
-                key = "morning",
-                title = "Morning",
-                subtitle = "Dawn remembrances",
-                count = morningDuas.size,
-                completed = morningDuas.count { it.isCompleted },
-                containerColor = ext.morningContainer,
-                badgeBg = colors.surface.copy(alpha = 0.85f),
-                accentColor = ext.morningAccent,
-                iconRes = R.drawable.img_morning_icon,
-                onClick = onOpenMorning
-            ),
-            CollectionCardSpec(
-                key = "evening",
-                title = "Evening",
-                subtitle = "Dusk remembrances",
-                count = eveningDuas.size,
-                completed = eveningDuas.count { it.isCompleted },
-                containerColor = ext.eveningContainer,
-                badgeBg = colors.surface.copy(alpha = 0.85f),
-                accentColor = ext.eveningAccent,
-                iconRes = R.drawable.img_evening_icon,
-                onClick = onOpenEvening
-            ),
-            spec(
-                LibraryCollection.NIGHT_SLEEP,
-                Icons.Outlined.NightlightRound,
-                colors.tertiaryContainer.copy(alpha = if (ext.isDark) 0.55f else 0.72f),
-                colors.surface.copy(alpha = if (ext.isDark) 0.45f else 0.82f),
-                colors.tertiary
-            ),
-            spec(
-                LibraryCollection.DAILY,
-                Icons.Outlined.WbTwilight,
-                colors.primaryContainer.copy(alpha = if (ext.isDark) 0.48f else 0.65f),
-                colors.surface.copy(alpha = if (ext.isDark) 0.45f else 0.82f),
-                colors.primary
-            ),
-            spec(
-                LibraryCollection.HOME,
-                Icons.Outlined.Home,
-                colors.secondaryContainer.copy(alpha = if (ext.isDark) 0.48f else 0.68f),
-                colors.surface.copy(alpha = if (ext.isDark) 0.45f else 0.82f),
-                colors.secondary
-            ),
-            spec(
-                LibraryCollection.PROTECTION,
-                Icons.Outlined.Shield,
-                colors.surface,
-                colors.primaryContainer.copy(alpha = 0.75f),
-                colors.primary
-            ),
-            spec(
-                LibraryCollection.CLOTHING,
-                Icons.Outlined.Checkroom,
-                colors.surface,
-                ext.morningContainer,
-                ext.morningAccent
-            ),
-            spec(
-                LibraryCollection.PRAISE,
-                Icons.Outlined.AutoAwesome,
-                colors.surface,
-                ext.eveningContainer,
-                ext.eveningAccent
-            ),
-            spec(
-                LibraryCollection.FAVORITES,
-                Icons.Outlined.FavoriteBorder,
-                colors.surface,
-                colors.secondaryContainer,
-                colors.secondary
-            ),
-            spec(
-                LibraryCollection.ALL,
-                Icons.AutoMirrored.Outlined.MenuBook,
-                colors.surfaceContainerLow,
-                colors.surface,
-                colors.primary
-            )
-        )
+    fun tile(collection: LibraryCollection, icon: ImageVector, accent: Color): CollectionCardSpec {
+        val entries = allDuas.filter { collection.matches(it) }
+        return CollectionCardSpec(collection.name.lowercase(), collection.title, entries.size,
+            entries.count { it.isCompleted }, accent, icon) { onSelectCollection(collection) }
     }
 
-    val rows = remember(cardSpecs) { cardSpecs.chunked(2) }
+    val rows = listOf(
+        CollectionCardSpec("morning", "Morning", morningDuas.size, morningDuas.count { it.isCompleted },
+            colors.secondary, Icons.Outlined.WbSunny, onOpenMorning),
+        CollectionCardSpec("evening", "Evening", eveningDuas.size, eveningDuas.count { it.isCompleted },
+            colors.tertiary, Icons.Outlined.Bedtime, onOpenEvening),
+        tile(LibraryCollection.NIGHT_SLEEP, Icons.Outlined.NightlightRound, lavender),
+        tile(LibraryCollection.DAILY, Icons.Outlined.WbTwilight, colors.primary),
+        tile(LibraryCollection.HOME, Icons.Outlined.Home, colors.secondary),
+        tile(LibraryCollection.PROTECTION, Icons.Outlined.Shield, colors.tertiary),
+        tile(LibraryCollection.CLOTHING, Icons.Outlined.Checkroom, lavender),
+        tile(LibraryCollection.PRAISE, Icons.Outlined.AutoAwesome, colors.secondary),
+        tile(LibraryCollection.FAVORITES, Icons.Outlined.FavoriteBorder, rose),
+        tile(LibraryCollection.ALL, Icons.AutoMirrored.Outlined.MenuBook, colors.primary)
+    ).chunked(2)
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("library_hub_grid")
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxSize().testTag("library_hub_grid")
     ) {
-        item(key = "hub_header") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = "Collections",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.onBackground
-                    )
-                    Text(
-                        text = "${allDuas.size} authentic duas cached offline",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-                OutlinedButton(
-                    onClick = onAddDua,
-                    shape = CircleShape,
-                    border = BorderStroke(1.dp, colors.outlineVariant),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("library_add_dua_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text("Add Dua", style = MaterialTheme.typography.labelMedium)
-                }
+        item(key = "featured_rabbana") {
+            FeaturedRabbanaCard(rabbana.size, rabbana.count { it.isCompleted }) {
+                onSelectCollection(LibraryCollection.RABBANAS)
             }
         }
-
-        item(key = "featured_rabbana") {
-            FeaturedRabbanaCard(
-                count = rabbanaDuas.size,
-                completedCount = rabbanaCompleted,
-                onClick = { onSelectCollection(LibraryCollection.RABBANAS) }
-            )
+        item(key = "hub_header") {
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("Collections", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                Text("${allDuas.size} duas offline", style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant)
+            }
         }
-
-        itemsIndexed(rows, key = { idx, _ -> "row_$idx" }) { _, pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                CollectionGridCard(
-                    spec = pair[0],
-                    modifier = Modifier.weight(1f)
-                )
-                if (pair.size > 1) {
-                    CollectionGridCard(
-                        spec = pair[1],
-                        modifier = Modifier.weight(1f)
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+        itemsIndexed(rows, key = { index, _ -> "row_$index" }) { _, pair ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { spec -> CollectionGridCard(spec, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
     }
 }
 
 @Composable
-private fun FeaturedRabbanaCard(
-    count: Int,
-    completedCount: Int,
-    onClick: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val ext = AdhkaarTheme.extendedColors
-    val progress by animateFloatAsState(
-        targetValue = completedCount.toFloat() / count.coerceAtLeast(1),
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "rabbana_progress"
-    )
-    val bgStart = colors.secondaryContainer
-    val bgEnd = if (ext.isDark) colors.surfaceContainerHigh else colors.surface
-    val ink = colors.onSecondaryContainer
-
+private fun FeaturedRabbanaCard(count: Int, completedCount: Int, onClick: () -> Unit) {
+    val gold = Color(0xFFEFCE8B)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = bgStart,
-        border = BorderStroke(1.dp, colors.secondary.copy(alpha = 0.22f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("collection_card_rabbanas")
+        color = Color(0xFF174F42),
+        contentColor = Color(0xFFFFF9E9),
+        shape = RoundedCornerShape(19.dp),
+        modifier = Modifier.fillMaxWidth().testTag("collection_card_rabbanas")
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to bgStart,
-                        0.7f to bgStart.copy(alpha = 0.9f),
-                        1f to bgEnd
-                    )
-                )
-        ) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Text(
-                    text = "رَبَّنَا",
-                    fontFamily = AmiriFontFamily,
-                    fontSize = 68.sp,
-                    color = colors.secondary.copy(alpha = if (ext.isDark) 0.22f else 0.16f),
-                    maxLines = 1,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 18.dp, bottom = 6.dp)
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = colors.surface.copy(alpha = if (ext.isDark) 0.35f else 0.72f)
-                ) {
-                    Text(
-                        text = "QUR'ANIC SUPPLICATIONS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            letterSpacing = 0.9.sp,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = colors.secondary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
+        Box(contentAlignment = Alignment.CenterEnd) {
+            Box(Modifier.width(108.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.matchParentSize()) {
+                    val r = 83.dp.toPx() / 100f
+                    val petal = Path().apply {
+                        moveTo(center.x, center.y - 42*r)
+                        lineTo(center.x + 18*r, center.y - 64*r)
+                        lineTo(center.x, center.y - 96*r)
+                        lineTo(center.x - 18*r, center.y - 64*r)
+                        close()
+                    }
+                    repeat(16) { i ->
+                        rotate(i * 22.5f) { drawPath(petal, gold.copy(alpha = .55f), style = Stroke(.7.dp.toPx())) }
+                    }
                 }
-                Text(
-                    text = "40 Rabbana Duas",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = ink
-                )
-                Text(
-                    text = "Timeless prayers from the Qur'an beginning with Our Lord",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ink.copy(alpha = 0.8f),
-                    modifier = Modifier.fillMaxWidth(0.74f)
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier
-                                .width(84.dp)
-                                .height(4.dp)
-                                .clip(CircleShape),
-                            color = colors.secondary,
-                            trackColor = ink.copy(alpha = 0.16f),
-                            strokeCap = StrokeCap.Round
-                        )
-                        Text(
-                            text = if (completedCount > 0) "$completedCount of $count read" else "$count duas",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ink
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "Open",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = colors.secondary
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = colors.secondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                Text("رَبَّنَا", fontFamily = AmiriFontFamily, fontSize = 34.sp, lineHeight = 52.sp, color = gold)
+            }
+            Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 102.dp, top = 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("FROM THE QUR’AN", color = gold, style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.4.sp)
+                Text("$count Rabbana Duas", style = MaterialTheme.typography.headlineSmall)
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (completedCount > 0) "$completedCount of $count read" else "Explore collection",
+                        style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(17.dp))
                 }
             }
         }
@@ -581,80 +349,29 @@ private fun FeaturedRabbanaCard(
 }
 
 @Composable
-private fun CollectionGridCard(
-    spec: CollectionCardSpec,
-    modifier: Modifier = Modifier
-) {
+private fun CollectionGridCard(spec: CollectionCardSpec, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = spec.onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = spec.containerColor,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.7f)),
-        modifier = modifier
-            .heightIn(min = 132.dp)
-            .testTag("collection_card_${spec.key}")
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        modifier = modifier.heightIn(min = 81.dp).testTag("collection_card_${spec.key}")
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                if (spec.iconRes != null) {
-                    Image(
-                        painter = painterResource(spec.iconRes),
-                        contentDescription = spec.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(spec.badgeBg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        spec.iconVector?.let { icon ->
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = spec.accentColor,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                }
-                Text(
-                    text = "${spec.count}",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = spec.accentColor
-                )
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Box(Modifier.size(36.dp).background(spec.accent.copy(alpha = .11f), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center) {
+                Icon(spec.icon, null, tint = spec.accent, modifier = Modifier.size(20.dp))
             }
-            Spacer(Modifier.height(14.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = spec.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (spec.completed > 0) "${spec.completed} of ${spec.count} read" else spec.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(spec.title, style = MaterialTheme.typography.titleSmall)
+                Text(when {
+                    spec.completed > 0 -> "${spec.completed} of ${spec.count} read"
+                    spec.count == 1 -> "1 dua"
+                    else -> "${spec.count} duas"
+                }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
     }
