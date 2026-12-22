@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="widget_title">#ECEAE4</color>
-    <color name="widget_subtitle">#A7B1A9</color>
-    <color name="widget_streak_text">#89C0AA</color>
-    <color name="widget_morning_text">#F7E2C6</color>
-    <color name="widget_evening_text">#DAE5F7</color>
-</resources>
