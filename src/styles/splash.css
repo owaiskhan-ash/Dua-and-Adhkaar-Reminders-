@@ -1,6 +1,6 @@
-/* Splash: a brief, quiet brand moment while the app loads underneath.
-   Transform and opacity only — no blur, no animating shadows — so it stays light
-   enough to run beside first paint, decoding and font loading. */
+/* Splash: the logo animation plays full-bleed while the app loads underneath.
+   Transform and opacity only on the exit — no animating blur or shadows — so it stays
+   light enough to run beside first paint, decoding and font loading. */
 
 .splash {
   position: absolute;
@@ -10,10 +10,7 @@
   place-items: center;
   overflow: hidden;
   isolation: isolate;
-  background:
-    radial-gradient(560px 380px at 72% -8%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 62%),
-    radial-gradient(520px 420px at 8% 108%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 64%),
-    var(--bg);
+  background: #d8cec0;
   opacity: 1;
   visibility: visible;
   transition: opacity .46s ease, visibility 0s;
@@ -26,7 +23,40 @@
   transition: opacity .42s ease, visibility 0s .42s;
 }
 
-/* a soft glow behind the mark, tinted by the time of day the app opens on */
+/* The 9:16 logo animation fills phone screens edge to edge; on wide screens it sits
+   centered against the same warm sand tone as its opening frame. */
+.splash-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .22s ease;
+  pointer-events: none;
+}
+.splash-video.playing { opacity: 1; }
+@media (min-aspect-ratio: 3/4) {
+  .splash-video { object-fit: contain; }
+}
+
+/* Brief static mark before the first frame is decoded. */
+.splash-poster {
+  position: relative;
+  z-index: 1;
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  animation: splash-mark-in .6s cubic-bezier(.16, .84, .3, 1) both;
+}
+
+/* Still brand card for reduced motion (no autoplay video). */
+.splash-still {
+  background:
+    radial-gradient(560px 380px at 72% -8%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 62%),
+    radial-gradient(520px 420px at 8% 108%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 64%),
+    var(--bg);
+}
 .splash-halo {
   position: absolute;
   left: 50%;
@@ -38,7 +68,6 @@
   background: radial-gradient(circle, color-mix(in srgb, var(--gold) 30%, transparent), transparent 68%);
   pointer-events: none;
 }
-
 .splash-inner {
   position: relative;
   z-index: 1;
@@ -48,7 +77,6 @@
   padding: 24px;
   text-align: center;
 }
-
 .splash-logo-wrap { display: block; }
 .splash-logo {
   display: block;
@@ -57,7 +85,6 @@
   object-fit: contain;
   filter: drop-shadow(0 10px 18px rgba(var(--shade), .18));
 }
-
 .splash-copy { display: grid; gap: 5px; }
 .splash-copy strong {
   font-family: "Lora", "TransliterationMarks", serif;
@@ -75,50 +102,10 @@
   color: var(--on-variant);
 }
 
-/* one hairline that fills, telling the truth simply: something is loading */
-.splash-line {
-  display: block;
-  width: 84px;
-  height: 2px;
-  margin-top: 4px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--on-bg) 13%, transparent);
-  overflow: hidden;
-}
-.splash-line i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--gold);
-  transform-origin: 0 50%;
-}
-
-@keyframes splash-in {
-  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.985); }
-}
 @keyframes splash-mark-in {
   from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.9); }
 }
-@keyframes splash-breathe {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(0, -3px, 0) scale(1.025); }
-}
-@keyframes splash-halo {
-  from { opacity: .55; transform: scale(.92); }
-  to { opacity: 1; transform: scale(1.06); }
-}
-@keyframes splash-fill {
-  from { opacity: .45; transform: scaleX(.16); }
-  to { opacity: 1; transform: scaleX(1); }
-}
 
-
-/* Motion only runs when the app's effects are on (full/lite): with them off, or under
-   reduced motion, the splash is a still card that simply fades away. */
-:is([data-fx="full"], [data-fx="lite"]) {
-  & .splash-inner { animation: splash-in .9s cubic-bezier(.16, .84, .3, 1) both; }
-  & .splash-logo-wrap { animation: splash-mark-in 1s cubic-bezier(.16, .84, .3, 1) both; }
-  & .splash-logo { animation: splash-breathe 2.6s ease-in-out infinite; }
-  & .splash-halo { animation: splash-halo 2.4s ease-in-out infinite alternate; }
-  & .splash-line i { animation: splash-fill 1.15s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .splash-poster { animation: none; }
 }

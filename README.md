@@ -2,18 +2,24 @@
 
 A browser version of the **Dua & Adhkaar** Android app (`owaiskhan-ash/Dua-and-Adhkaar-Reminders-`):
 morning and evening adhkaar, a searchable library of 141 authentic duas (27 Morning · 12 Evening · 62 Daily/General incl. After-Ṣalāh ·
-40 Rabbana), a reader with Focus / Memorize modes, a tasbih ring, reading history and reminder
+40 Rabbana), a reader with Memorize mode, a tasbih ring, reading history and reminder
 settings. Everything is stored on the device (localStorage, key `dua-app-preview-v1`, so progress from
-the old browser preview carries over).
+the old browser preview carries over), and the complete dua collection is cached locally under
+`dua-app-cache-v1`.
 
 ## Run
 
 ```bash
 npm install
-npm run dev      # local dev server
-npm run build    # one self-contained dist/index.html (CSS, JS, fonts and images inlined)
+npm run dev            # local dev server for the app
+npm run build          # one self-contained dist/index.html (CSS, JS, fonts, audio and splash video inlined)
 npm run preview
+npm run dev:landing    # preview the standalone Landing page site
+npm run build:landing  # build the Landing page site
 ```
+
+See [`docs/STRUCTURE.md`](docs/STRUCTURE.md) for the folder layout and
+[`docs/RELEASES.md`](docs/RELEASES.md) for APK download links.
 
 ## Project layout
 
@@ -195,4 +201,4 @@ Last results: `e2e.cjs` 155 passed, 0 failed (`ORIGINAL_URL=none`); `ui-audit.cj
 
 - The Kotlin app was not compiled or run; there is no JDK or Android SDK here.
 - Web reminders are saved preferences with an on-screen preview only; no system notifications.
-- `dist/index.html` is about 1.1 MB (inlines fonts, the layered banner art, all 14 3D collection icons, and the logo).
+- `dist/index.html` is about 4.2 MB (inlines fonts, the layered banner art, all 14 3D collection icons, the 40 Rabbana recitations, and the animated splash video).
