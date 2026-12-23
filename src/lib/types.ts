@@ -80,6 +80,8 @@ export interface Prefs {
   hapticsEnabled: boolean;
   /** Tilt, parallax, page turns and sparks. */
   depthEffects: boolean;
+  /** Soft stereo spread and subtle hall echo on Rabbana recitations. */
+  spatialAudio: boolean;
 }
 
 /** Everything persisted on the device (localStorage in the browser). */
