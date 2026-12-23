@@ -44,9 +44,9 @@ function ensureElement(): HTMLAudioElement {
   return element;
 }
 
-/** A warm stereo room impulse — distinct early reflections and a ~1.6 s hall decay. */
+/** A short, gentle stereo room impulse — light early reflections and a ~1.2 s decay. */
 function hallImpulse(ctx: AudioContext): AudioBuffer {
-  const length = Math.floor(ctx.sampleRate * 1.6);
+  const length = Math.floor(ctx.sampleRate * 1.2);
   const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
   let seed = 20261222;
   const noise = () => {
@@ -58,16 +58,16 @@ function hallImpulse(ctx: AudioContext): AudioBuffer {
     let low = 0;
     for (let i = 0; i < length; i++) {
       const t = i / ctx.sampleRate;
-      const fade = Math.pow(1 - i / length, 1.6) * Math.exp(-t * 2.2);
+      const fade = Math.pow(1 - i / length, 1.8) * Math.exp(-t * 2.8);
       low = low * 0.68 + noise() * 0.32;
-      data[i] = low * fade * 0.65;
+      data[i] = low * fade * 0.55;
     }
     for (const [ms, gain] of [
-      [19, 0.24],
-      [31, 0.18],
-      [47, 0.13],
-      [67, 0.09],
-      [91, 0.06],
+      [19, 0.12],
+      [31, 0.09],
+      [47, 0.065],
+      [67, 0.045],
+      [91, 0.03],
     ] as const) {
       const at = Math.floor(((ms + ch * 5) / 1000) * ctx.sampleRate);
       if (at < length) data[at] += gain;
@@ -120,7 +120,7 @@ function buildChain(ctx: AudioContext, spatial: boolean): AudioNode {
     const hall = ctx.createConvolver();
     hall.buffer = hallImpulse(ctx);
     const wet = ctx.createGain();
-    wet.gain.value = 1.3;
+    wet.gain.value = 0.5;
     input.connect(hallHigh).connect(hallLow).connect(hall).connect(wet).connect(out);
 
     // Gentle safety limiter so the combined signal never clips.
