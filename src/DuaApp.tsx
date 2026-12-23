@@ -77,7 +77,8 @@ export default function DuaApp() {
   uiRef.current = ui;
 
   // The splash is only a veil: the app mounts and loads underneath it from the first render.
-  const splashPhase = useSplashGate();
+  const splashVideo = useRef<HTMLVideoElement>(null);
+  const splashPhase = useSplashGate(splashVideo);
 
   const duas = useMemo(() => buildDuas(store), [store]);
   const duaMap = useMemo(() => new Map(duas.map((d) => [d.id, d] as const)), [duas]);
@@ -727,7 +728,9 @@ export default function DuaApp() {
             {toast?.message ?? ""}
           </div>
           <div className="fx-layer" aria-hidden="true" />
-          {splashPhase !== "gone" && <SplashScreen leaving={splashPhase === "leaving"} />}
+          {splashPhase !== "gone" && (
+            <SplashScreen leaving={splashPhase === "leaving"} videoRef={splashVideo} />
+          )}
         </div>
         <p className="stage-caption">
           Preview of the Android app · <strong>{caption}</strong> · same screens and data

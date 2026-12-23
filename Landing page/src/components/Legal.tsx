@@ -19,7 +19,7 @@ const PAGES: Record<"privacy" | "terms", { title: string; intro: string; parts: 
       ],
       [
         "Permissions",
-        "Version 3.0.0 of the Android app requests only Android’s internet permission, and it may use vibration for the counter. The duas and recitations are included in the app.",
+        "Version 4.0.0 of the Android app requests only Android’s internet permission, and it may use vibration for the counter. The duas and recitations are included in the app.",
       ],
       [
         "Backups and deletion",
