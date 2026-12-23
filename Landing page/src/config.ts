@@ -2,8 +2,8 @@
 export const LINKS = {
   /** Signed APK published by the "Build Android APK" workflow. If this changes, regenerate src/data/qr.ts. */
   apk: "https://github.com/owaiskhan-ash/Dua-and-Adhkaar-Reminders-/raw/apk-builds/releases/dua-and-adhkaar-v4.0.0.apk",
-  /** The web version of the app (separate from the landing page at daa.justsimpleapps.online). */
-  webApp: "https://dua-and-adhkaar-app-ashketchupkeke-8551.vercel.app/",
+  /** The web version of the app, served alongside the landing page at /app/. */
+  webApp: "https://daa.justsimpleapps.online/app/",
   repo: "https://github.com/owaiskhan-ash/Dua-and-Adhkaar-Reminders-",
   issues: "https://github.com/owaiskhan-ash/Dua-and-Adhkaar-Reminders-/issues",
 };

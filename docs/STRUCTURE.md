@@ -13,7 +13,7 @@ Everything for the app, the marketing site, and the Android release lives in thi
 | `src/screens/` | Remembrance, Library, Reader, Memorize, Settings |
 | `src/styles/` | Light/dark palettes, glass, depth, splash styles |
 | `Landing page/` | Standalone single-file marketing site (`npm run dev:landing`, `npm run build:landing`); release links in `src/config.ts`, social share card in `public/og-image.jpg` |
-| `vercel.json` | Configures Vercel to build `Landing page/` for `daa.justsimpleapps.online`; the web app deploys separately from the repo root |
+| `vercel.json` | Configures Vercel to build the landing page at `/` and copy the root app build to `/app/` on `daa.justsimpleapps.online` |
 | `android/` | Capacitor Android project, native splash drawables, Gradle version config |
 | `.github/workflows/build-apk.yml` | Builds, signs, and publishes the release APK on every push to `main` |
 | `scripts/` | Headless-Chromium behaviour, UI alignment, and performance checks |
