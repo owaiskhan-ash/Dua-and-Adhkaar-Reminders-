@@ -1,0 +1,182 @@
+/* Depth: layered artwork, movement and effects. (What surfaces look like is in glass.css.)
+
+   To keep it smooth, anything that moves uses `transform`, `translate`, `rotate`, `scale` or
+   `opacity` only. Shadows, gradients and blurs never animate. Ambient effects (stars, dust, lamp)
+   run a few times and then stop, so a screen that is just being read costs nothing.
+
+   <html data-fx>  full  everything
+                    lite  set by lib/depth.ts when a phone cannot keep up: no scroll or ambient effects
+                    off   "3D Effects" switched off, or the device asks for reduced motion */
+
+:root, [data-theme="light"] {
+  --glare: rgba(255, 236, 196, .5);
+  --behind: #EFE9DD; --spark: #DB9F2E;
+}
+:root {
+  --out: cubic-bezier(.16, .84, .3, 1);
+  --spring: cubic-bezier(.3, 1.5, .45, 1);
+}
+
+/* ---------- 1. layered artwork ----------
+   Both banners use the same concept: a full-bleed watercolour that fades out on the left
+   (where the heading sits), built from a few planes at different depths. */
+.hero.morning { background: radial-gradient(220px 150px at 92% 56%, #FFE7BD, transparent 70%), rgba(253, 244, 230, .62); }
+.hero.evening { background: rgba(238, 243, 251, .62); }
+.diorama { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.plane { position: absolute; max-width: none; height: auto; transform: translate3d(calc(var(--px, 0) * var(--dx, 0px)), calc(var(--py, 0) * var(--dy, 0px)), 0); }
+
+/* the container: anchored right, ends in a soft fade on the left like the evening sky */
+.daybreak, .nightfall {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  aspect-ratio: 1266 / 670;
+  overflow: hidden;
+}
+.daybreak { -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 34%); mask-image: linear-gradient(90deg, transparent 2%, #000 34%); }
+
+/* morning: sunrise sky, glowing sun, mid hills, fore dunes */
+.p-sky, .p-land, .p-dune {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 52%;
+}
+.p-sky { --dx: -4px; --dy: -3px; }
+.p-land { --dx: -1.6px; --dy: -1.2px; }
+.p-dune { --dx: 3.4px; --dy: 2px; }
+.p-sun { --dx: -3.2px; --dy: -2.2px; left: 58%; top: 57%; }
+.p-sun i { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; background: radial-gradient(circle, #FFFEF6 0 14%, rgba(255, 246, 200, .95) 17%, rgba(255, 219, 130, .5) 34%, rgba(255, 205, 110, 0) 68%); }
+.mote { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: radial-gradient(circle, #FFF6D6 0 20%, rgba(255, 240, 190, .4) 42%, transparent 70%); opacity: 0; }
+
+/* evening: night sky, moon, clouds, and a house with its lamp lit */
+.p-night { --dx: -4px; --dy: -3px; left: 0; top: -4.78%; width: 103.95%; }
+.p-stars { --dx: -4px; --dy: -3px; inset: 0; }
+.p-moon { --dx: -6.5px; --dy: -4.5px; left: 73.06%; top: 19.1%; width: 15.8%; }
+.p-moon img { width: 100%; max-width: none; }
+.p-cloud { --dx: -1.6px; --dy: -1.2px; left: 44.23%; top: 62.39%; width: 59.72%; }
+.p-ground { --dx: 2.4px; --dy: 1.4px; left: 48.97%; top: 81.79%; width: 54.98%; }
+.p-lamp { --dx: 2.4px; --dy: 1.4px; left: 92.9%; top: 91.6%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 205, 135, .75), rgba(255, 184, 104, .22) 42%, transparent 70%); opacity: .6; }
+.star { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: radial-gradient(circle, #fff 0 22%, rgba(255, 255, 255, .35) 40%, transparent 72%); opacity: 0; }
+.comet { position: absolute; left: 82%; top: 10%; width: 46px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, #fff, transparent); opacity: 0; transform: rotate(-24deg); }
+
+/* ---------- 2. movement ---------- */
+.scroll { position: relative; }
+.reader .scroll { touch-action: pan-y; }  /* sideways drags turn the page instead */
+/* Cards far off screen are skipped entirely: no layout, no painting, no scroll effect. The slot
+   reaches the screen edges and includes the gap below, so it never cuts off a shadow. */
+.slot { content-visibility: auto; contain-intrinsic-size: auto 178px; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) 10px; }
+.slot .dua-card { margin-bottom: 0; }
+[data-fx="off"] .page:not([data-enter="flip"]) { animation: fade .18s ease backwards; }
+
+:is([data-fx="full"], [data-fx="lite"]) {
+  & .page { animation: .36s var(--out) backwards; }
+  & [data-motion="none"] .page, & .page[data-enter="fade"] { animation-name: fade; }
+  & [data-motion="push"] .page:not([data-enter]) { animation-name: push; }
+  & [data-motion="pop"] .page:not([data-enter]) { animation-name: pop; }
+  & [data-motion="right"] .page:not([data-enter]) { animation-name: from-right; }
+  & [data-motion="left"] .page:not([data-enter]) { animation-name: from-left; }
+  & [data-motion="next"] .page:not([data-enter]) { animation-name: page-next; }
+  & [data-motion="prev"] .page:not([data-enter]) { animation-name: page-prev; }
+  & .reader-bottom { animation: dock-in .8s var(--liquid) backwards; }
+  & .reader-bottom :is(.text-btn, .icon-btn) { transition: transform .3s var(--spring); }
+  & .reader-bottom :is(.text-btn:not([disabled]), .icon-btn:not([disabled])):active { transform: scale(.9); transition-duration: .06s; }
+
+  /* the first cards deal themselves in, one after another */
+  & :is([data-motion="none"], [data-motion="left"], [data-motion="right"], [data-motion="push"]) .slot.first .dua-card { animation: deal .44s var(--out) calc(var(--i) * 34ms) backwards; }
+
+  /* a card leans towards the finger, and light follows it */
+  & [data-tilt] { transition: transform .34s var(--out); }
+  & [data-tilting] { will-change: transform; transition-duration: .13s; }
+  & .tile[data-tilting] { transform-style: preserve-3d; }
+  & .tile > span { transition: transform .34s var(--out); }
+  & .tile[data-tilting] > span:not(.glare) { transform: translateZ(16px); }
+  & .tile[data-tilting] > .tart { transform: translateZ(30px); }
+
+  /* opening a dialog pushes the app back into the screen */
+  & #app { background: var(--bg); transition: transform .4s var(--out); transform-origin: 50% 42%; }
+  & .phone[data-modal] { background: var(--behind); }
+  & .phone[data-modal] #app { border-radius: 26px; overflow: hidden; transform: perspective(900px) translate3d(0, 0, -72px) rotateX(1.6deg); }
+  & .modal-sheet { animation: sheet-in .42s var(--out) backwards; }
+  & .modal-dialog { animation: dialog-in .38s var(--out) backwards; }
+  & .toast { transform: perspective(420px) translate3d(0, 26px, 0) rotateX(-42deg); transition: opacity .2s, transform .42s var(--spring); }
+  & .toast.show { transform: none; }
+}
+.tile { position: relative; }
+.dua-card, .streak { position: relative; }
+
+@keyframes push { from { opacity: 0; transform: perspective(900px) translate3d(0, 34px, -120px) rotateX(-9deg); } }
+@keyframes pop { from { opacity: .2; transform: perspective(900px) translate3d(0, 0, 64px); } }
+@keyframes from-right { from { opacity: 0; transform: perspective(900px) translate3d(70px, 0, -70px) rotateY(14deg); } }
+@keyframes from-left { from { opacity: 0; transform: perspective(900px) translate3d(-70px, 0, -70px) rotateY(-14deg); } }
+@keyframes page-next { from { opacity: 0; transform: perspective(900px) translate3d(120px, 0, -40px) rotateY(24deg); } }
+@keyframes page-prev { from { opacity: 0; transform: perspective(900px) translate3d(-120px, 0, -40px) rotateY(-24deg); } }
+@keyframes deal { from { opacity: 0; transform: perspective(900px) translate3d(0, 30px, -70px) rotateX(-12deg); } }
+@keyframes sheet-in { from { transform: perspective(1000px) translate3d(0, 110px, 0) rotateX(-14deg); opacity: 0; } }
+@keyframes dialog-in { from { transform: perspective(1000px) translate3d(0, 34px, -180px) rotateX(-12deg); opacity: 0; } }
+
+/* Cards roll over the top and bottom edge of the list as if on a drum. The browser ties this to the
+   scroll position on the graphics chip; no script runs while scrolling. At the top they slide under
+   the glass header; at the bottom they dim as they pass under the glass dock. This two-part effect
+   measured cheaper than an entry-only one: each card keeps its layer from the moment it arrives. */
+@supports (animation-timeline: view()) {
+  [data-fx="full"] .rise {
+    animation: roll-in linear both, roll-out linear both;
+    animation-timeline: view(), view();
+    animation-range: entry, exit;
+  }
+}
+@keyframes roll-in { from { opacity: .25; transform: perspective(800px) translate3d(0, 10px, -40px) rotateX(-24deg); } }
+@keyframes roll-out { to { opacity: .25; transform: perspective(800px) translate3d(0, -6px, -40px) rotateX(24deg); } }
+
+/* a number that changes ticks over, like a counter settling */
+:is([data-fx="full"], [data-fx="lite"]) .tick {
+  display: inline-block;
+  animation: tick .42s var(--spring) backwards;
+}
+@keyframes tick { from { opacity: 0; transform: translate3d(0, .34em, 0) scale(.7); } }
+
+/* the dock gets out of the way while you read down (see Dock.tsx) */
+.dock { transition: translate .55s var(--liquid); }
+.dock[data-hidden] { translate: 0 132px; }
+
+/* ---------- 3. light and ambience (full only) ---------- */
+[data-fx="full"] {
+  & .hero { transform: perspective(900px) rotateX(calc(var(--py, 0) * -2.4deg)) rotateY(calc(var(--px, 0) * 3.4deg)); }
+  & .hero-in { transform: translate3d(calc(var(--px, 0) * 2.5px), calc(var(--py, 0) * 1.6px), 0); }
+  & .plane { will-change: transform; }
+
+  & .daybreak { animation: dawn 1.7s ease-out backwards; }
+  & .p-sun i { animation: sunrise 1.5s var(--out) backwards, breathe 5s ease-in-out 1.5s 4; }
+  & .mote { animation: mote 4.8s ease-in-out var(--delay) 4; }
+
+  & .p-moon img { animation: moonrise 1.4s var(--out) backwards; }
+  & .star { animation: twinkle 2.8s ease-in-out var(--delay) 6; }
+  & .comet { animation: comet 1s ease-in 2.2s backwards; }
+  & .p-lamp { animation: lamp 3.6s ease-in-out 5; }
+
+  & .rabbana-art svg { animation: settle 7s var(--out) backwards; transform: translate3d(calc(var(--px, 0) * -4px), calc(var(--py, 0) * -3px), 0); }
+  & .rabbana-art .word { transform: translate3d(calc(var(--px, 0) * 4px), calc(var(--py, 0) * 3px), 0); }
+}
+@keyframes dawn { from { opacity: .62; } }
+@keyframes sunrise { from { opacity: 0; translate: 0 22px; } }
+@keyframes breathe { 50% { scale: 1.16; } }
+@keyframes mote { 0% { opacity: 0; transform: translate3d(0, 6px, 0); } 45% { opacity: .95; } 100% { opacity: 0; transform: translate3d(5px, -20px, 0); } }
+@keyframes moonrise { from { opacity: 0; translate: -8px 26px; } }
+@keyframes twinkle { 50% { opacity: 1; scale: 1.5; } }
+@keyframes comet { 0% { opacity: 0; transform: rotate(-24deg) translate3d(14px, 0, 0); } 25% { opacity: .9; } 100% { opacity: 0; transform: rotate(-24deg) translate3d(-96px, 0, 0); } }
+@keyframes lamp { 50% { opacity: 1; scale: 1.18; } }
+@keyframes settle { from { rotate: -100deg; } }
+
+/* light that follows the finger or pointer across a card */
+.glare { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.glare.on { opacity: 1; animation: fade .16s backwards; }
+.glare i { position: absolute; left: 0; top: 0; width: 280px; height: 280px; margin: -140px 0 0 -140px; background: radial-gradient(circle, var(--glare), transparent 66%); will-change: transform; }
+
+/* ripples and sparks (created by lib/fx.ts) */
+.fx-layer { position: absolute; inset: 0; z-index: 50; overflow: hidden; pointer-events: none; }
+.fx-layer i { position: absolute; }
+.wave { border: 2px solid; border-radius: 50%; }
+.spark { width: 14px; height: 14px; margin: -7px; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
