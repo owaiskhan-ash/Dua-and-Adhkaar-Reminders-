@@ -11,7 +11,7 @@ import { Emblem } from "@/components/Emblem";
 import { Icon } from "@/components/Icon";
 import { Scroll } from "@/components/ui";
 import { useApp } from "@/lib/app-context";
-import { hasRabbanaAudio, useRabbanaAudio } from "@/lib/audio";
+import { hasRabbanaAudio, setSpatialAudio, useRabbanaAudio } from "@/lib/audio";
 import { pop, ripple, sparks } from "@/lib/fx";
 import { categoryAccent, categoryPill, isDone, sourceText } from "@/lib/logic";
 import type { DuaView } from "@/lib/types";
@@ -180,6 +180,7 @@ export default function ReaderScreen() {
   const canPlay = hasRabbanaAudio(rabbanaTrack);
 
   useEffect(() => () => stop(), [dua?.id, stop]);
+  useEffect(() => setSpatialAudio(api.prefs.spatialAudio), [api.prefs.spatialAudio]);
 
   // The page grows out of the card that was tapped. The stretch happens under a quick crossfade, so
   // it reads as one object opening rather than a second page sliding over the first.
@@ -273,16 +274,6 @@ export default function ReaderScreen() {
         </span>
         <span style={{ flex: 1 }} />
         <span className="bar-group">
-          {canPlay && (
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => toggle(rabbanaTrack, prefs.spatialAudio)}
-              aria-label={playing === rabbanaTrack ? "Stop recitation" : "Play recitation"}
-            >
-              <Icon name={playing === rabbanaTrack ? "pause" : "play"} />
-            </button>
-          )}
           <button
             type="button"
             className="icon-btn"
@@ -400,6 +391,21 @@ export default function ReaderScreen() {
             </span>
           </span>
           <span className="rb-actions">
+            {canPlay && (
+              <button
+                type="button"
+                className={`audio-btn${playing === rabbanaTrack ? " on" : ""}`}
+                onClick={() =>
+                  toggle(rabbanaTrack, prefs.spatialAudio).catch(() =>
+                    api.showToast("Could not play recitation")
+                  )
+                }
+                aria-label={playing === rabbanaTrack ? "Stop recitation" : "Play recitation"}
+                aria-pressed={playing === rabbanaTrack}
+              >
+                <Icon name={playing === rabbanaTrack ? "pause" : "play"} size={20} />
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn"

@@ -201,6 +201,9 @@ svg.ic { width: 22px; height: 22px; flex: none; }
 .rb-main-row .rt { font-size: 14px; font-weight: 600; text-align: left; }
 .rb-main-row .rs { font-size: 11px; color: var(--on-variant); margin-top: 2px; text-align: left; }
 .rb-actions { display: flex; align-items: center; gap: 8px; }
+.audio-btn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--outline); background: var(--surface-variant); color: var(--primary); box-shadow: var(--lift); }
+.audio-btn.on { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--on-primary-fill); }
+@media (hover: hover) { .audio-btn:hover { filter: brightness(1.06); } }
 .ring-btn { position: relative; width: 82px; height: 82px; border-radius: 50%; flex: none; display: grid; place-items: center; }
 .ring-btn svg.count-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring-btn .rc { font-family: "Lora", "TransliterationMarks", serif; font-size: 20px; font-weight: 600; line-height: 1.1; }
