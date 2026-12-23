@@ -58,9 +58,6 @@ export function Hero() {
               <Download size={19} strokeWidth={2.2} aria-hidden="true" />
               Download for Android
             </a>
-            <a href={LINKS.webApp} className="btn btn-glass max-sm:w-full">
-              Use it in your browser
-            </a>
           </div>
           <p className="mt-4 text-[0.9375rem] text-ink/90">
             Free, {RELEASE.size}, no account needed.

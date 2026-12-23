@@ -63,13 +63,6 @@ export function Install() {
               </li>
             ))}
           </ol>
-          <p className="mt-9 border-t border-line pt-6 leading-relaxed text-muted">
-            On an iPhone, tablet or computer,{" "}
-            <a href={LINKS.webApp} className="font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
-              use the web version
-            </a>{" "}
-            instead.
-          </p>
         </div>
       </div>
     </section>
