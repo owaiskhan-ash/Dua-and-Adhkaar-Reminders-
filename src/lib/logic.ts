@@ -16,6 +16,8 @@ import type {
 
 /** Kept identical to the preview so existing progress carries over. */
 export const STORAGE_KEY = "dua-app-preview-v1";
+/** Complete on-device cache of every dua (seed + edits + custom + progress). */
+export const CACHE_KEY = "dua-app-cache-v1";
 
 /** Offsets (in minutes) offered for reminders. */
 export const REMINDER_OFFSETS = [-30, -15, 0, 15, 30, 60] as const;
@@ -283,14 +285,6 @@ export function loadStore(): Store {
   return store;
 }
 
-export function saveStore(store: Store): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  } catch {
-    /* storage full or blocked - the session still works in memory */
-  }
-}
-
 /** Merge seed data + edits + custom duas + progress into the list the UI renders. */
 export function buildDuas(store: Store): DuaView[] {
   const out: DuaView[] = [];
@@ -318,6 +312,45 @@ export function buildDuas(store: Store): DuaView[] {
   }
   out.sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
   return out;
+}
+
+/** Cache every built dua on the device so the full collection is always available offline. */
+export function cacheAllDuas(store: Store): void {
+  try {
+    const duas = buildDuas(store);
+    localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({ version: 1, updatedAt: Date.now(), count: duas.length, duas })
+    );
+  } catch {
+    /* storage full or blocked - the session still works in memory */
+  }
+}
+
+/** Read the on-device dua cache defensively; null when missing or invalid. */
+export function loadCachedDuas(): DuaView[] | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null");
+    if (!isRecord(raw) || !Array.isArray(raw.duas)) return null;
+    return raw.duas.filter(
+      (d): d is DuaView =>
+        isRecord(d) &&
+        typeof d.id === "number" &&
+        typeof d.title === "string" &&
+        typeof d.arabicText === "string"
+    );
+  } catch {
+    return null;
+  }
+}
+
+export function saveStore(store: Store): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    /* storage full or blocked - the session still works in memory */
+  }
+  cacheAllDuas(store);
 }
 
 export function nextSortOrder(custom: Dua[]): number {

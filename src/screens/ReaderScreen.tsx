@@ -168,7 +168,7 @@ function usePageTurn(canGoBack: boolean, next: () => void, previous: () => void)
   };
 }
 
-/** Reading screen with Focus + Memorize modes, swipe navigation, and the tasbih ring. */
+/** Reading screen with Memorize mode, swipe navigation, and the tasbih ring. */
 export default function ReaderScreen() {
   const api = useApp();
   const turn = usePageTurn(api.readerIndex > 0, api.readerNext, api.readerPrev);
@@ -208,53 +208,9 @@ export default function ReaderScreen() {
   const { prefs, ui } = api;
   const accent = categoryAccent(dua.category);
   const { mode } = ui;
-  const arabicSize = Math.round(31 * prefs.arabicScale);
-  const arabicLineHeight = Math.round(60 * prefs.arabicScale);
 
-  /* ---------------- Memorize / Focus ---------------- */
+  /* ---------------- Memorize ---------------- */
   if (mode === "memorize") return <MemorizeScreen key={dua.id} dua={dua} />;
-
-  if (mode === "focus") {
-    return (
-      <div className="screen">
-        <header className="topbar">
-          <button type="button" className="icon-btn" onClick={api.backToReading} aria-label="Back">
-            <Icon name="arrowL" />
-          </button>
-          <span className="topbar-title left">Focus</span>
-          <button type="button" className="text-btn reader-exit" onClick={api.backToReading}>
-            Exit focus
-          </button>
-        </header>
-        <Scroll key={`${dua.id}:${mode}`} resetKey={`${dua.id}:${mode}`}>
-          <div className="reader-scroll">
-            <h2 className="reader-title" style={{ fontSize: 20, lineHeight: "28px" }}>
-              {dua.title}
-            </h2>
-            {/* The "amiri" class keeps Focus mode in the Arabic face. */}
-            <p
-              className="amiri"
-              lang="ar"
-              dir="rtl"
-              style={{ fontSize: arabicSize, lineHeight: `${arabicLineHeight}px` }}
-            >
-              {dua.arabicText}
-            </p>
-            {prefs.showTransliteration && dua.transliteration ? (
-              <p className="translit" style={{ fontStyle: "normal" }}>
-                {dua.transliteration}
-              </p>
-            ) : null}
-            {prefs.showTranslation && dua.translation ? (
-              <p className="translation" style={{ marginTop: 14 }}>
-                {dua.translation}
-              </p>
-            ) : null}
-          </div>
-        </Scroll>
-      </div>
-    );
-  }
 
   /* ---------------- Read mode ---------------- */
   const index = api.readerIndex;
@@ -315,9 +271,6 @@ export default function ReaderScreen() {
         <div className="reader-scroll">
           {dua.arabicText ? (
             <div className="mode-row">
-              <button type="button" className="text-btn" onClick={() => api.setMode("focus")}>
-                Focus
-              </button>
               <button type="button" className="text-btn" onClick={() => api.setMode("memorize")}>
                 Memorize
               </button>

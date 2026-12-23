@@ -4,7 +4,7 @@ export type Category = "MORNING" | "EVENING" | "GENERAL" | "RABBANA";
 export type ThemeMode = "LIGHT" | "DARK" | "SYSTEM";
 export type Tab = "MORNING" | "EVENING" | "LIBRARY";
 export type View = "main" | "reader" | "settings";
-export type ReadingMode = "read" | "focus" | "memorize";
+export type ReadingMode = "read" | "memorize";
 /** How the current screen was reached; decides which way it moves in. */
 export type Motion = "none" | "left" | "right" | "push" | "pop" | "next" | "prev";
 

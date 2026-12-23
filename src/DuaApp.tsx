@@ -658,9 +658,7 @@ export default function DuaApp() {
       : showReader
         ? ui.mode === "memorize"
           ? "Reader · Memorize"
-          : ui.mode === "focus"
-            ? "Reader · Focus"
-            : "Reader"
+          : "Reader"
         : ui.tab === "LIBRARY"
           ? search.trim()
             ? "Library · Search"
