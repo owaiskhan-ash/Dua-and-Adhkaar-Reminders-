@@ -197,7 +197,7 @@ export default function SettingsScreen() {
             <p className="set-desc">For the 40 Rabbana recitations.</p>
             <ToggleRow
               title="Stereo & Soft Hall"
-              sub="Wide stereo with a very gentle hall echo while listening"
+              sub="Wide stereo with a warm hall echo (best with headphones)"
               checked={prefs.spatialAudio}
               onChange={() => api.setPref("spatialAudio", !prefs.spatialAudio)}
             />

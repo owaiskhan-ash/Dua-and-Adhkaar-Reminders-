@@ -1,5 +1,6 @@
 // Playback for the 40 Rabbana recitations, with an optional soft stereo + hall treatment.
-// The effect is built with the Web Audio API so it works fully offline (no audio files leave the device).
+// Uses a single HTMLAudioElement routed through Web Audio, so MP3 decoding and mobile autoplay are
+// handled natively while the stereo width and hall tail still work fully offline.
 import { useEffect, useState } from "react";
 
 const AUDIO_FILES = import.meta.glob<string>("../assets/audio/rabbana/*.mp3", {
@@ -17,38 +18,35 @@ for (const [path, url] of Object.entries(AUDIO_FILES)) {
 type Listener = (playing: number | null) => void;
 const listeners = new Set<Listener>();
 
+let element: HTMLAudioElement | null = null;
 let context: AudioContext | null = null;
-const decoded = new Map<number, AudioBuffer>();
-let current: { id: number; source: AudioBufferSourceNode; chain: AudioNode } | null = null;
+let source: MediaElementAudioSourceNode | null = null;
+let current: number | null = null;
+let spatialOn = true;
 
 function notify() {
-  const id = current?.id ?? null;
-  for (const listener of listeners) listener(id);
+  for (const listener of listeners) listener(current);
 }
 
-function audioContext(): AudioContext {
-  if (!context) {
-    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    context = new Ctor();
+function ensureElement(): HTMLAudioElement {
+  if (!element) {
+    element = new Audio();
+    element.preload = "auto";
+    element.addEventListener("ended", () => {
+      current = null;
+      notify();
+    });
+    element.addEventListener("error", () => {
+      current = null;
+      notify();
+    });
   }
-  if (context.state === "suspended") void context.resume();
-  return context;
+  return element;
 }
 
-async function bufferFor(ctx: AudioContext, id: number): Promise<AudioBuffer> {
-  const cached = decoded.get(id);
-  if (cached) return cached;
-  const url = URLS.get(id);
-  if (!url) throw new Error(`Missing Rabbana audio ${id}`);
-  const bytes = await fetch(url).then((r) => r.arrayBuffer());
-  const buffer = await ctx.decodeAudioData(bytes);
-  decoded.set(id, buffer);
-  return buffer;
-}
-
-/** A short, warm room impulse — soft early reflections and a 0.9 s decay. */
+/** A warm stereo room impulse — distinct early reflections and a ~1.6 s hall decay. */
 function hallImpulse(ctx: AudioContext): AudioBuffer {
-  const length = Math.floor(ctx.sampleRate * 0.9);
+  const length = Math.floor(ctx.sampleRate * 1.6);
   const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
   let seed = 20261222;
   const noise = () => {
@@ -60,74 +58,102 @@ function hallImpulse(ctx: AudioContext): AudioBuffer {
     let low = 0;
     for (let i = 0; i < length; i++) {
       const t = i / ctx.sampleRate;
-      const fade = Math.pow(1 - i / length, 2.6) * Math.exp(-t * 2.1);
-      low = low * 0.74 + noise() * 0.26;
-      data[i] = low * fade * 0.5;
+      const fade = Math.pow(1 - i / length, 1.6) * Math.exp(-t * 2.2);
+      low = low * 0.68 + noise() * 0.32;
+      data[i] = low * fade * 0.65;
     }
     for (const [ms, gain] of [
-      [17, 0.22],
-      [29, 0.16],
-      [43, 0.11],
-      [61, 0.07],
+      [19, 0.24],
+      [31, 0.18],
+      [47, 0.13],
+      [67, 0.09],
+      [91, 0.06],
     ] as const) {
-      const at = Math.floor(((ms + ch * 3) / 1000) * ctx.sampleRate);
+      const at = Math.floor(((ms + ch * 5) / 1000) * ctx.sampleRate);
       if (at < length) data[at] += gain;
     }
   }
   return impulse;
 }
 
-/** Dry by default; when `spatial` is on, adds gentle stereo spread and a very subtle hall tail. */
-function buildChain(ctx: AudioContext, spatial: boolean): { input: GainNode; output: AudioNode } {
+/**
+ * Dry by default. When `spatial` is on, creates a clearly audible wide stereo image and a
+ * warm hall tail from the mono recitation — no ChannelSplitter (which would silence the
+ * right input on these mono MP3s).
+ */
+function buildChain(ctx: AudioContext, spatial: boolean): AudioNode {
   const input = ctx.createGain();
-  const master = ctx.createGain();
-  master.gain.value = 0.95;
+  const out = ctx.createGain();
 
-  if (!spatial) {
-    input.connect(master);
-    return { input, output: master };
+  // Keep the centre intelligible while leaving headroom for the stereo taps and hall.
+  const dry = ctx.createGain();
+  dry.gain.value = spatial ? 0.78 : 1.0;
+  input.connect(dry).connect(out);
+
+  if (spatial) {
+    // Haas-style pseudo-stereo: two decorrelated, panned taps of the mono voice.
+    // ~12 ms offset fuses into a wide stereo image rather than a distinct echo.
+    const taps: Array<[number, number, number]> = [
+      [0.003, 5200, -0.95],
+      [0.015, 4200, 0.95],
+    ];
+    for (const [delaySec, cutoff, pan] of taps) {
+      const delay = ctx.createDelay(0.05);
+      delay.delayTime.value = delaySec;
+      const tone = ctx.createBiquadFilter();
+      tone.type = "lowpass";
+      tone.frequency.value = cutoff;
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = pan;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.36;
+      input.connect(delay).connect(tone).connect(panner).connect(gain).connect(out);
+    }
+
+    // Hall: band-limited stereo convolution with audible early reflections and tail.
+    const hallHigh = ctx.createBiquadFilter();
+    hallHigh.type = "highpass";
+    hallHigh.frequency.value = 180;
+    const hallLow = ctx.createBiquadFilter();
+    hallLow.type = "lowpass";
+    hallLow.frequency.value = 4200;
+    const hall = ctx.createConvolver();
+    hall.buffer = hallImpulse(ctx);
+    const wet = ctx.createGain();
+    wet.gain.value = 1.3;
+    input.connect(hallHigh).connect(hallLow).connect(hall).connect(wet).connect(out);
+
+    // Gentle safety limiter so the combined signal never clips.
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -8;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 8;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.2;
+    out.connect(limiter).connect(ctx.destination);
+  } else {
+    out.connect(ctx.destination);
   }
 
-  // Dry centre stays clear and intelligible.
-  const dry = ctx.createGain();
-  dry.gain.value = 0.86;
-  input.connect(dry).connect(master);
+  return input;
+}
 
-  // Subtle stereo width: slightly delayed cross-feed between L and R (~7–11 ms).
-  const split = ctx.createChannelSplitter(2);
-  const merge = ctx.createChannelMerger(2);
-  const delayL = ctx.createDelay(0.05);
-  const delayR = ctx.createDelay(0.05);
-  delayL.delayTime.value = 0.009;
-  delayR.delayTime.value = 0.005;
-  const warmL = ctx.createBiquadFilter();
-  const warmR = ctx.createBiquadFilter();
-  warmL.type = warmR.type = "lowpass";
-  warmL.frequency.value = warmR.frequency.value = 4200;
-  const crossL = ctx.createGain();
-  const crossR = ctx.createGain();
-  crossL.gain.value = crossR.gain.value = 0.22;
-  const width = ctx.createGain();
-  width.gain.value = 0.2;
-
-  input.connect(split);
-  split.connect(delayL, 0);
-  split.connect(delayR, 1);
-  delayL.connect(warmL).connect(crossL).connect(merge, 0, 1);
-  delayR.connect(warmR).connect(crossR).connect(merge, 1, 0);
-  merge.connect(width).connect(master);
-
-  // Very subtle hall: low-passed wet signal at ~9%, so the words stay crisp.
-  const hallFilter = ctx.createBiquadFilter();
-  hallFilter.type = "lowpass";
-  hallFilter.frequency.value = 3000;
-  const hall = ctx.createConvolver();
-  hall.buffer = hallImpulse(ctx);
-  const wet = ctx.createGain();
-  wet.gain.value = 0.085;
-  input.connect(hallFilter).connect(hall).connect(wet).connect(master);
-
-  return { input, output: master };
+function connectChain(spatial: boolean): void {
+  const el = ensureElement();
+  const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return;
+  if (!context) context = new Ctor();
+  if (!source) source = context.createMediaElementSource(el);
+  try {
+    source.disconnect();
+    spatialOn = spatial;
+    source.connect(buildChain(context, spatial));
+  } catch {
+    // Never leave a media element source unconnected — that stalls playback completely.
+    source.disconnect();
+    spatialOn = false;
+    source.connect(context.destination);
+  }
 }
 
 export function hasRabbanaAudio(track: number): boolean {
@@ -135,7 +161,7 @@ export function hasRabbanaAudio(track: number): boolean {
 }
 
 export function playingRabbana(): number | null {
-  return current?.id ?? null;
+  return current;
 }
 
 export function subscribeAudio(listener: Listener): () => void {
@@ -143,43 +169,55 @@ export function subscribeAudio(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
-export function stopAudio(): void {
-  if (!current) return;
+/** Applies the setting live, even while a recitation is playing. */
+export function setSpatialAudio(spatial: boolean): void {
+  if (spatial === spatialOn) return;
+  spatialOn = spatial;
+  if (current === null) return;
   try {
-    current.source.stop();
+    connectChain(spatial);
   } catch {
-    // Already ended.
+    // Web Audio unavailable; native playback continues.
   }
-  current = null;
-  notify();
+}
+
+export function stopAudio(): void {
+  if (element) {
+    element.pause();
+    element.currentTime = 0;
+  }
+  if (current !== null) {
+    current = null;
+    notify();
+  }
 }
 
 export async function playRabbana(track: number, spatial: boolean): Promise<void> {
-  stopAudio();
-  const ctx = audioContext();
-  const buffer = await bufferFor(ctx, track);
-  const { input, output } = buildChain(ctx, spatial);
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  source.connect(input);
-  output.connect(ctx.destination);
+  const url = URLS.get(track);
+  if (!url) throw new Error(`Missing Rabbana audio ${track}`);
+  const el = ensureElement();
 
-  const thisPlay = { id: track, source, chain: output };
-  current = thisPlay;
-  source.onended = () => {
-    if (current === thisPlay) {
-      current = null;
-      notify();
-    }
-    try {
-      input.disconnect();
-      output.disconnect();
-    } catch {
-      // Ignore disconnect after stop.
-    }
-  };
+  // Build the audio graph synchronously inside the click gesture, then resume/play.
+  try {
+    connectChain(spatial);
+    if (context && context.state === "suspended") await context.resume();
+  } catch {
+    // Fall back to plain native audio if Web Audio isn't available.
+    spatialOn = false;
+  }
+
+  el.pause();
+  el.src = url;
+  el.currentTime = 0;
+  current = track;
   notify();
-  source.start();
+  try {
+    await el.play();
+  } catch (error) {
+    current = null;
+    notify();
+    throw error;
+  }
 }
 
 /** React hook for the reader's play/stop button. */
@@ -188,9 +226,12 @@ export function useRabbanaAudio() {
   useEffect(() => subscribeAudio(setPlaying), []);
   return {
     playing,
-    toggle(track: number, spatial: boolean) {
-      if (playing === track) stopAudio();
-      else void playRabbana(track, spatial);
+    toggle(track: number, spatial: boolean): Promise<void> {
+      if (playing === track) {
+        stopAudio();
+        return Promise.resolve();
+      }
+      return playRabbana(track, spatial);
     },
     stop: stopAudio,
   };
