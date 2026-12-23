@@ -1,0 +1,92 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Sign APK
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -type d | sort -V | tail -1)"
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          KEYSTORE="$RUNNER_TEMP/dua-adhkaar-release.jks"
+
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE" \
+            -alias dua-adhkaar \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=Dua and Adhkaar, OU=Mobile, O=Dua and Adhkaar, L=Mumbai, ST=Maharashtra, C=IN"
+
+          "$ZIPALIGN" -f -p 4 \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            "$RUNNER_TEMP/aligned.apk"
+
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias dua-adhkaar \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out release/dua-and-adhkaar-v3.0.0.apk \
+            "$RUNNER_TEMP/aligned.apk"
+
+          "$APKSIGNER" verify --verbose --print-certs release/dua-and-adhkaar-v3.0.0.apk
+          ls -lh release/dua-and-adhkaar-v3.0.0.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: dua-and-adhkaar-apk
+          path: release/dua-and-adhkaar-v3.0.0.apk
+          if-no-files-found: error
+
+      - name: Publish APK to download branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B apk-builds
+          mkdir -p releases
+          cp release/dua-and-adhkaar-v3.0.0.apk releases/
+          git add -f releases/dua-and-adhkaar-v3.0.0.apk
+          git commit -m "Publish signed APK v3.0.0"
+          git push -f origin apk-builds

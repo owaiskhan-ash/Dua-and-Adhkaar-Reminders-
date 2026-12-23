@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dua &amp; Adhkaar</string>
+    <string name="title_activity_main">Dua &amp; Adhkaar</string>
+    <string name="package_name">com.duaadhkaar.reminders</string>
+    <string name="custom_url_scheme">com.duaadhkaar.reminders</string>
+</resources>
