@@ -1,11 +1,8 @@
 import hillsEvening from "@/assets/art/hills-evening.webp";
 import hillsMorning from "@/assets/art/hills-morning.webp";
 import logo from "@/assets/logo.png";
-import { LINKS } from "@/config";
 
 const ITEMS = [
-  { href: LINKS.webApp, label: "Web version" },
-  { href: LINKS.repo, label: "Source on GitHub" },
   { href: "#privacy", label: "Privacy policy" },
   { href: "#terms", label: "Terms" },
 ];

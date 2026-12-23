@@ -1,12 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
-import { LINKS } from "@/config";
 
-const issues = (
-  <a href={LINKS.issues} className="font-semibold text-primary underline decoration-primary/40 underline-offset-4">
-    project issue tracker
-  </a>
-);
+const issues = <span className="font-semibold">project issue tracker</span>;
 
 const PAGES: Record<"privacy" | "terms", { title: string; intro: string; parts: [string, ReactNode][] }> = {
   privacy: {
