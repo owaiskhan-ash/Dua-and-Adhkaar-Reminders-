@@ -10,6 +10,6 @@ export const LINKS = {
 
 export const RELEASE = {
   version: "4.0.0",
-  size: "6.9 MB",
+  size: "7.5 MB",
   android: "Android 7.0 or later",
 };
