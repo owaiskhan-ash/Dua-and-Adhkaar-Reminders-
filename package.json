@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:landing": "npm --prefix \"Landing page\" run dev -- --host 0.0.0.0 --port 5173",
+    "build:landing": "npm --prefix \"Landing page\" run build"
   },
   "dependencies": {
     "clsx": "2.1.1",
