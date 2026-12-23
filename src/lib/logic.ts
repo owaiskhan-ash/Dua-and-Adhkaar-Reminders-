@@ -44,6 +44,7 @@ export const DEFAULT_PREFS: Prefs = {
   showTranslation: true,
   hapticsEnabled: true,
   depthEffects: true,
+  spatialAudio: true,
 };
 
 const SEED_IDS: ReadonlySet<number> = new Set(SEED_DUAS.map((d) => d.id));
@@ -220,6 +221,7 @@ export function loadStore(): Store {
     showTranslation: asBool(p.showTranslation, DEFAULT_PREFS.showTranslation),
     hapticsEnabled: asBool(p.hapticsEnabled, DEFAULT_PREFS.hapticsEnabled),
     depthEffects: asBool(p.depthEffects, DEFAULT_PREFS.depthEffects),
+    spatialAudio: asBool(p.spatialAudio, DEFAULT_PREFS.spatialAudio),
   };
 
   // --- counters (stringified ids, positive finite integers only) ---

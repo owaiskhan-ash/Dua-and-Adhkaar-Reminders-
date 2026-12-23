@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   type CSSProperties,
@@ -10,6 +11,7 @@ import { Emblem } from "@/components/Emblem";
 import { Icon } from "@/components/Icon";
 import { Scroll } from "@/components/ui";
 import { useApp } from "@/lib/app-context";
+import { hasRabbanaAudio, useRabbanaAudio } from "@/lib/audio";
 import { pop, ripple, sparks } from "@/lib/fx";
 import { categoryAccent, categoryPill, isDone, sourceText } from "@/lib/logic";
 import type { DuaView } from "@/lib/types";
@@ -173,6 +175,11 @@ export default function ReaderScreen() {
   const dua = api.readerDua;
   const grown = useRef(false);
   const bar = useRef<HTMLDivElement>(null);
+  const { playing, toggle, stop } = useRabbanaAudio();
+  const rabbanaTrack = Number(/Rabbana\s+(\d+)/i.exec(dua?.title ?? "")?.[1] ?? 0);
+  const canPlay = hasRabbanaAudio(rabbanaTrack);
+
+  useEffect(() => () => stop(), [dua?.id, stop]);
 
   // The page grows out of the card that was tapped. The stretch happens under a quick crossfade, so
   // it reads as one object opening rather than a second page sliding over the first.
@@ -266,6 +273,16 @@ export default function ReaderScreen() {
         </span>
         <span style={{ flex: 1 }} />
         <span className="bar-group">
+          {canPlay && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => toggle(rabbanaTrack, prefs.spatialAudio)}
+              aria-label={playing === rabbanaTrack ? "Stop recitation" : "Play recitation"}
+            >
+              <Icon name={playing === rabbanaTrack ? "pause" : "play"} />
+            </button>
+          )}
           <button
             type="button"
             className="icon-btn"

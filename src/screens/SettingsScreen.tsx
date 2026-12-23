@@ -193,6 +193,17 @@ export default function SettingsScreen() {
           </section>
 
           <section className="set-section">
+            <h2>Audio</h2>
+            <p className="set-desc">For the 40 Rabbana recitations.</p>
+            <ToggleRow
+              title="Stereo & Soft Hall"
+              sub="Wide stereo with a very gentle hall echo while listening"
+              checked={prefs.spatialAudio}
+              onChange={() => api.setPref("spatialAudio", !prefs.spatialAudio)}
+            />
+          </section>
+
+          <section className="set-section">
             <h2>Daily Reminders</h2>
             <p className="set-desc">
               Enter local prayer times manually. Adjust them as times change. Snooze from the
