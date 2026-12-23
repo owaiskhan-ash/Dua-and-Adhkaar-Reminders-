@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "npm --prefix \"Landing page\" ci",
-  "buildCommand": "npm --prefix \"Landing page\" run build",
+  "installCommand": "npm ci && npm --prefix \"Landing page\" ci",
+  "buildCommand": "npm --prefix \"Landing page\" run build && npm run build && mkdir -p \"Landing page/dist/app\" && cp dist/index.html \"Landing page/dist/app/index.html\"",
   "outputDirectory": "Landing page/dist",
   "cleanUrls": true,
   "headers": [

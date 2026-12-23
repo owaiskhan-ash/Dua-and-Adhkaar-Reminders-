@@ -24,7 +24,7 @@ See [`docs/STRUCTURE.md`](docs/STRUCTURE.md) for the folder layout and
 ## Live sites
 
 - **Landing page** — https://daa.justsimpleapps.online/ (built by `vercel.json` from `Landing page/`; social share card at `/og-image.jpg`)
-- **Web app** — https://dua-and-adhkaar-app-ashketchupkeke-8551.vercel.app/ (separate Vercel project built from the repo root)
+- **Web app** — https://daa.justsimpleapps.online/app/ (same Vercel project, built from the repo root and copied to `dist/app/index.html`)
 
 ## Project layout
 
