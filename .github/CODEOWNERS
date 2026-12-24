@@ -1,0 +1,8 @@
+# Ownership is deliberately split so the website and the APK app stay separate.
+# Landing page (website) — touch only for website changes, never for APK edits.
+landing-page/ @owaiskhan-ash
+
+# APK application (web app + Android) — edit freely for app releases.
+src/ @owaiskhan-ash
+android/ @owaiskhan-ash
+capacitor.config.ts @owaiskhan-ash

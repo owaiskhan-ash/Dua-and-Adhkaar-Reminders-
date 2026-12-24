@@ -1,0 +1,65 @@
+name: Build landing page
+
+# The landing page is independent from the APK app: this workflow runs ONLY
+# when landing-page/** changes (or when started manually), builds the site
+# entirely from its own folder/package-lock.json, and uploads the result as a
+# downloadable artifact. APK changes (src/**, android/**) never trigger it,
+# so editing the app again and again can never break the website.
+on:
+  push:
+    paths:
+      - "landing-page/**"
+      - ".github/workflows/build-landing.yml"
+  pull_request:
+    paths:
+      - "landing-page/**"
+      - ".github/workflows/build-landing.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: landing-page/package-lock.json
+
+      - name: Install landing page dependencies (its own lockfile)
+        working-directory: landing-page
+        run: npm ci
+
+      - name: Build landing page standalone
+        working-directory: landing-page
+        run: npm run build
+
+      - name: Verify the build is self-contained
+        run: |
+          set -euo pipefail
+          test -f landing-page/dist/index.html
+          test -f landing-page/dist/og-image.jpg
+          ls -lh landing-page/dist/
+
+      - name: Upload landing page (downloadable backup)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dua-and-adhkaar-landing-page
+          path: |
+            landing-page/dist
+            landing-page/src
+            landing-page/public
+            landing-page/index.html
+            landing-page/package.json
+            landing-page/package-lock.json
+            landing-page/vite.config.ts
+            landing-page/tsconfig.json
+            landing-page/README.md
+          if-no-files-found: error
