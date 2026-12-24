@@ -16,8 +16,12 @@ const PAGES: Record<LegalPage, { title: string; intro: string; parts: [string, R
         "The app stores your reading progress, favorites, reading history, reminder times, display preferences and any duas you add. All of it is kept on your device. The app does not require an account.",
       ],
       [
+        "Credits and sources",
+        "Arabic adhkaar texts and references are compiled from the Qur'an and authentic hadith collections (including Bukhari, Muslim, Abu Dawud, Tirmidhi, Ahmad and the Hisn al-Muslim compilations). Automatic prayer times are calculated offline with the open-source adhan library; recitations use device speech synthesis and bundled audio. Visual design and implementation by the project maintainer.",
+      ],
+      [
         "Permissions",
-        "Version 4.0.0 of the Android app requests internet access (only for the website link in Settings), vibration for the tasbih counter, and approximate location if you turn on automatic Fajr and Maghrib reminder times. Location is used on your device to calculate prayer times; it is never sent anywhere. The duas and recitations are included in the app.",
+        "Version 4.0.0 of the Android app requests internet access (only for the website link in Settings), vibration for the tasbih counter, notification and exact-alarm access for daily reminders if you enable them, and approximate location if you turn on automatic Fajr and Maghrib reminder times. Location is used on your device to calculate prayer times; it is never sent anywhere. The duas and recitations are included in the app.",
       ],
       [
         "Notifications",
