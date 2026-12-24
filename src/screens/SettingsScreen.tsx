@@ -29,7 +29,7 @@ const THEME_OPTIONS: Array<[ThemeMode, string, string]> = [
 ];
 
 const OFFSET_STEPS: readonly number[] = REMINDER_OFFSETS;
-const APP_VERSION = "4.0.0";
+const APP_VERSION = "4.1.0";
 const WEBSITE = "https://daa.justsimpleapps.online/";
 
 function Switch({
@@ -623,7 +623,9 @@ export default function SettingsScreen() {
             <h2>About &amp; Legal</h2>
             <p className="set-desc">
               Dua &amp; Adhkaar · Version {APP_VERSION}. Morning and evening adhkaar, 40 Rabbana
-              recitations and a searchable library of {duas.length} duas — all stored on this device.
+              recitations, a glass home-screen widget and a searchable library of {duas.length} duas —
+              all stored on this device. Add the widget from your launcher's widget picker; it shows
+              the morning or evening adhkaar for the current time and updates automatically.
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "stretch" }}>
               <button type="button" className="btn-outline" onClick={() => api.openLegal("privacy")}>

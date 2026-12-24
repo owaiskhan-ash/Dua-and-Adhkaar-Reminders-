@@ -21,7 +21,7 @@ const PAGES: Record<LegalPage, { title: string; intro: string; parts: [string, R
       ],
       [
         "Permissions",
-        "Version 4.0.0 of the Android app requests internet access (only for the website link in Settings), vibration for the tasbih counter, notification and exact-alarm access for daily reminders if you enable them, and approximate location if you turn on automatic Fajr and Maghrib reminder times. Location is used on your device to calculate prayer times; it is never sent anywhere. The duas and recitations are included in the app.",
+        "Version 4.1.0 of the Android app requests internet access (only for the website link in Settings), vibration for the tasbih counter, notification and exact-alarm access for daily reminders if you enable them, approximate location if you turn on automatic Fajr and Maghrib reminder times, and optionally a home-screen widget that reads the same on-device data. Location is used on your device to calculate prayer times; it is never sent anywhere. The duas and recitations are included in the app.",
       ],
       [
         "Notifications",
@@ -114,7 +114,7 @@ export default function LegalScreen({ page }: { page: LegalPage }) {
             Read {page === "privacy" ? "terms and conditions" : "privacy policy"}
           </button>
           <h2 className="heading">{title}</h2>
-          <p className="mt-3 text-[0.9375rem] text-muted">Last updated 23 December 2026</p>
+          <p className="mt-3 text-[0.9375rem] text-muted">Last updated 24 December 2026</p>
           <p className="mt-6 text-lg leading-relaxed">{intro}</p>
           {parts.map(([heading, body]) => (
             <section key={heading} className="mt-8">
@@ -123,7 +123,7 @@ export default function LegalScreen({ page }: { page: LegalPage }) {
             </section>
           ))}
           <div className="mt-10 border-t border-line pt-6 text-[0.9375rem] text-muted">
-            Dua &amp; Adhkaar · Version 4.0.0 · Stays on this device
+            Dua &amp; Adhkaar · Version 4.1.0 · Stays on this device
           </div>
         </div>
       </Scroll>

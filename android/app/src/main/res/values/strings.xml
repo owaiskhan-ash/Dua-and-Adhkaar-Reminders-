@@ -4,4 +4,14 @@
     <string name="title_activity_main">Dua &amp; Adhkaar</string>
     <string name="package_name">com.duaadhkaar.reminders</string>
     <string name="custom_url_scheme">com.duaadhkaar.reminders</string>
+    <string name="widget_name">Dua &amp; Adhkaar</string>
+    <string name="widget_description">A glass reminder showing the morning or evening dua for the current time. Tap to read, or cycle to the next dua.</string>
+    <string name="widget_morning">MORNING ADHKAAR</string>
+    <string name="widget_evening">EVENING ADHKAAR</string>
+    <string name="widget_next">Next ›</string>
+    <string name="widget_open_hint">Tap to read</string>
+    <string name="widget_default_morning_arabic">اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ</string>
+    <string name="widget_default_morning_text">Āyat al-Kursī · Begin your morning with remembrance.</string>
+    <string name="widget_default_evening_arabic">أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ</string>
+    <string name="widget_default_evening_text">Amsaynā · Pause as evening arrives for quiet remembrance.</string>
 </resources>
