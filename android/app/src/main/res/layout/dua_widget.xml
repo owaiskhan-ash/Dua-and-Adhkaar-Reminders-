@@ -1,114 +1,125 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Glassmorphism home-screen widget: clear frosted glass, a luminous edge, and a Dock-style lens. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+<!-- Ultra-compatible RemoteViews layout: static glass PNG + static colours, no runtime view calls. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@drawable/widget_bg_morning"
-    android:paddingLeft="16dp"
-    android:paddingRight="16dp"
-    android:paddingTop="11dp"
-    android:paddingBottom="11dp">
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_glass"
+        android:contentDescription="@null" />
 
     <LinearLayout
+        android:id="@+id/widget_root"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
-
-        <TextView
-            android:id="@+id/widget_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/widget_pill_light"
-            android:paddingLeft="11dp"
-            android:paddingRight="11dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:text="@string/widget_morning"
-            android:textColor="@color/widget_accent_light"
-            android:textSize="10sp"
-            android:textStyle="bold" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <TextView
-            android:id="@+id/widget_progress"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/widget_ink_soft_light"
-            android:textSize="11sp" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/widget_arabic"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="4dp"
-        android:ellipsize="end"
-        android:gravity="center_vertical|start"
-        android:lineSpacingExtra="4dp"
-        android:maxLines="3"
-        android:text="@string/widget_default_morning_arabic"
-        android:textColor="@color/widget_ink_light"
-        android:textDirection="rtl"
-        android:textLocale="ar"
-        android:textSize="18sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="11dp"
+        android:paddingBottom="11dp">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginRight="8dp"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
             <TextView
-                android:id="@+id/widget_text"
-                android:layout_width="match_parent"
+                android:id="@+id/widget_label"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:text="@string/widget_default_morning_text"
-                android:textColor="@color/widget_ink_light"
-                android:textSize="12sp" />
+                android:background="@drawable/widget_pill_light"
+                android:paddingLeft="11dp"
+                android:paddingRight="11dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:text="@string/widget_morning"
+                android:textColor="@color/widget_accent_light"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <TextView
-                android:id="@+id/widget_source"
-                android:layout_width="match_parent"
+                android:id="@+id/widget_progress"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/widget_open_hint"
                 android:textColor="@color/widget_ink_soft_light"
-                android:textSize="10sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <TextView
-            android:id="@+id/widget_next"
-            android:layout_width="wrap_content"
+            android:id="@+id/widget_arabic"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="4dp"
+            android:ellipsize="end"
+            android:gravity="center_vertical|start"
+            android:lineSpacingExtra="4dp"
+            android:maxLines="3"
+            android:text="@string/widget_default_morning_arabic"
+            android:textColor="@color/widget_ink_light"
+            android:textDirection="rtl"
+            android:textLocale="ar"
+            android:textSize="18sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/widget_pill_light"
-            android:clickable="true"
-            android:focusable="true"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
-            android:text="@string/widget_next"
-            android:textColor="@color/widget_accent_light"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginRight="8dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="@string/widget_default_morning_text"
+                    android:textColor="@color/widget_ink_light"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/widget_source"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_open_hint"
+                    android:textColor="@color/widget_ink_soft_light"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widget_next"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/widget_pill_light"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="@string/widget_next"
+                android:textColor="@color/widget_accent_light"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>
