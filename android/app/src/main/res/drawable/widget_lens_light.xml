@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Dock's frosted "lens": a bright, soft highlight running over the glass. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="315"
+        android:startColor="#57FFFFFF"
+        android:centerColor="#17FFFFFF"
+        android:endColor="#26FFFFFF"
+        android:centerY="0.45" />
+    <corners android:radius="22dp" />
+    <stroke android:width="1dp" android:color="#CCFFFFFF" />
+</shape>

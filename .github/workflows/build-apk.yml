@@ -66,17 +66,17 @@ jobs:
             --ks-key-alias dua-adhkaar \
             --ks-pass pass:android \
             --key-pass pass:android \
-            --out release/dua-and-adhkaar-v4.0.0.apk \
+            --out release/dua-and-adhkaar-v4.1.0.apk \
             "$RUNNER_TEMP/aligned.apk"
 
-          "$APKSIGNER" verify --verbose --print-certs release/dua-and-adhkaar-v4.0.0.apk
-          ls -lh release/dua-and-adhkaar-v4.0.0.apk
+          "$APKSIGNER" verify --verbose --print-certs release/dua-and-adhkaar-v4.1.0.apk
+          ls -lh release/dua-and-adhkaar-v4.1.0.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: dua-and-adhkaar-apk
-          path: release/dua-and-adhkaar-v4.0.0.apk
+          path: release/dua-and-adhkaar-v4.1.0.apk
           if-no-files-found: error
 
       - name: Publish APK to download branch
@@ -87,7 +87,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B apk-builds
           mkdir -p releases
-          cp release/dua-and-adhkaar-v4.0.0.apk releases/
-          git add -f releases/dua-and-adhkaar-v4.0.0.apk
-          git commit -m "Publish signed APK v4.0.0"
+          cp release/dua-and-adhkaar-v4.1.0.apk releases/
+          git add -f releases/dua-and-adhkaar-v4.1.0.apk
+          git commit -m "Publish signed APK v4.1.0"
           git push -f origin apk-builds

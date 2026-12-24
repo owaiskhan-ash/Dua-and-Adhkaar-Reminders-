@@ -20,6 +20,7 @@ import {
   systemPrefersDark,
 } from "@/lib/logic";
 import { registerSnoozeHandler, syncReminders } from "@/lib/notifications";
+import { consumeWidgetLaunch, syncWidget } from "@/lib/widget";
 import type {
   Category,
   CollectionKey,
@@ -189,6 +190,45 @@ export default function DuaApp() {
 
   // "Snooze 10 min" on Android notifications.
   useEffect(() => registerSnoozeHandler((message) => showToast(message)), []);
+
+  // Keep the glass home-screen widget in sync with today's duas, counts and theme.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void syncWidget(duas, prefs, dark), 350);
+    const refresh = () => {
+      if (document.visibilityState === "visible") void syncWidget(duas, prefs, dark);
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [duas, prefs, dark]);
+
+  // Tapping the widget opens the matching tab and that dua in the reader.
+  const duasRef = useRef(duas);
+  duasRef.current = duas;
+  useEffect(() => {
+    let active = true;
+    const check = () => {
+      void consumeWidgetLaunch().then((launch) => {
+        if (!active || !launch.tab) return;
+        setTab(launch.tab);
+        if (launch.duaId > 0 && duasRef.current.some((d) => d.id === launch.duaId)) {
+          openReader(launch.duaId);
+        }
+      });
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, []);
 
   useEffect(
     () => () => {

@@ -14,7 +14,7 @@ const PAGES: Record<"privacy" | "terms", { title: string; intro: string; parts: 
       ],
       [
         "Permissions",
-        "Version 4.0.0 of the Android app requests only Android’s internet permission, and it may use vibration for the counter. The duas and recitations are included in the app.",
+        "Version 4.1.0 of the Android app requests internet access (only for the website link in Settings), vibration for the counter, notification and exact-alarm access for daily reminders if you enable them, and approximate location if you turn on automatic Fajr and Maghrib times. Location is used on your device only; the duas, recitations and home-screen widget are included in the app.",
       ],
       [
         "Backups and deletion",

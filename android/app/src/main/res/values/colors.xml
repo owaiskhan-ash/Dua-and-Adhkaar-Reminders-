@@ -3,4 +3,10 @@
     <color name="colorPrimary">#2C7C60</color>
     <color name="colorPrimaryDark">#0E4433</color>
     <color name="colorAccent">#EDB04C</color>
+    <color name="widget_ink_light">#26302A</color>
+    <color name="widget_ink_soft_light">#44534B</color>
+    <color name="widget_ink_dark">#F1F4F0</color>
+    <color name="widget_ink_soft_dark">#D0DAD4</color>
+    <color name="widget_accent_light">#2C7C60</color>
+    <color name="widget_accent_dark">#B6E2CF</color>
 </resources>
