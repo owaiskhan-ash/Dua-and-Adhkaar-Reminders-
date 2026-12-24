@@ -244,6 +244,15 @@ svg.ic { width: 22px; height: 22px; flex: none; }
 .toggle-row .ts2 { font-size: 12px; color: var(--on-variant); margin-top: 1px; line-height: 18px; }
 input[type="range"] { width: 100%; accent-color: var(--primary); height: 32px; }
 .arabic-preview { padding: 12px; text-align: center; font-family: var(--font-arabic); direction: rtl; color: var(--on-bg); margin-bottom: 6px; }
+.prayer-card { margin-top: 12px; padding: 12px; border-radius: 18px; border: 1px solid var(--rim-sunk); background: var(--glass-sunk); box-shadow: var(--sunk); }
+.prayer-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.prayer-card-head b { font-size: 13px; font-weight: 600; }
+.prayer-card-head span { font-size: 11px; color: var(--on-variant); text-align: right; }
+.prayer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.prayer-cell { padding: 8px 6px; border-radius: 12px; border: 1px solid var(--rim); background: var(--glass); text-align: center; }
+.prayer-cell span { display: block; font-size: 10px; color: var(--on-variant); }
+.prayer-cell b { display: block; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.prayer-card-foot { font-size: 11px; color: var(--on-variant); margin-top: 10px; text-align: center; }
 .cache-pills { display: flex; gap: 10px; margin-bottom: 14px; }
 .cache-pill { flex: 1; padding: 12px 14px; }
 .cache-pill .v { font-family: "Lora", "TransliterationMarks", serif; font-size: 20px; font-weight: 600; color: var(--primary); }

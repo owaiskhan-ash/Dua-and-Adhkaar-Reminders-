@@ -182,6 +182,7 @@ export default function DuaApp() {
     prefs.eveningOffset,
     prefs.prayerTimeMode,
     prefs.calcMethod,
+    prefs.highLatitudeRule,
     prefs.latitude,
     prefs.longitude,
   ]);
