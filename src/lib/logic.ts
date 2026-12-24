@@ -2,7 +2,9 @@
 // Mirrors the Kotlin app's Room + DataStore behaviour, with a few robustness fixes
 // over the original browser preview (see the notes on loadStore / normalizeText).
 import { SEED_DUAS } from "@/data/seedDuas";
+import { CALC_METHOD_KEYS } from "./prayerTimes";
 import type {
+  CalcMethodKey,
   Category,
   CollectionKey,
   Dua,
@@ -47,6 +49,11 @@ export const DEFAULT_PREFS: Prefs = {
   hapticsEnabled: true,
   depthEffects: true,
   spatialAudio: true,
+  prayerTimeMode: "manual",
+  calcMethod: "MuslimWorldLeague",
+  latitude: null,
+  longitude: null,
+  locationLabel: "",
 };
 
 const SEED_IDS: ReadonlySet<number> = new Set(SEED_DUAS.map((d) => d.id));
@@ -175,6 +182,7 @@ function sanitizeCustomDua(value: unknown): Dua | null {
 function defaultStore(): Store {
   return {
     counts: {},
+    countsDate: todayKey(),
     favorites: [],
     learned: [],
     custom: [],
@@ -224,10 +232,31 @@ export function loadStore(): Store {
     hapticsEnabled: asBool(p.hapticsEnabled, DEFAULT_PREFS.hapticsEnabled),
     depthEffects: asBool(p.depthEffects, DEFAULT_PREFS.depthEffects),
     spatialAudio: asBool(p.spatialAudio, DEFAULT_PREFS.spatialAudio),
+    prayerTimeMode: p.prayerTimeMode === "auto" ? "auto" : "manual",
+    calcMethod:
+      typeof p.calcMethod === "string" && CALC_METHOD_KEYS.includes(p.calcMethod)
+        ? (p.calcMethod as CalcMethodKey)
+        : DEFAULT_PREFS.calcMethod,
+    latitude:
+      typeof p.latitude === "number" && Number.isFinite(p.latitude) && Math.abs(p.latitude) <= 90
+        ? p.latitude
+        : null,
+    longitude:
+      typeof p.longitude === "number" && Number.isFinite(p.longitude) && Math.abs(p.longitude) <= 180
+        ? p.longitude
+        : null,
+    locationLabel: asString(p.locationLabel, "").slice(0, 80),
   };
+  if (store.prefs.latitude === null || store.prefs.longitude === null) {
+    store.prefs.locationLabel = "";
+  }
 
   // --- counters (stringified ids, positive finite integers only) ---
-  if (isRecord(raw.counts)) {
+  const savedDate = typeof raw.countsDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.countsDate)
+    ? raw.countsDate
+    : null;
+  const currentDate = todayKey();
+  if (isRecord(raw.counts) && (savedDate === null || savedDate === currentDate)) {
     for (const [key, value] of Object.entries(raw.counts)) {
       if (!/^\d+$/.test(key)) continue;
       if (typeof value === "number" && Number.isFinite(value) && value > 0) {
@@ -235,6 +264,8 @@ export function loadStore(): Store {
       }
     }
   }
+  // A store from a previous day starts with clean daily counters.
+  store.countsDate = currentDate;
 
   store.favorites = asNumberArray(raw.favorites);
   store.learned = asNumberArray(raw.learned);
@@ -395,6 +426,17 @@ export function dateKey(date: Date): string {
 
 export function todayKey(now: Date = new Date()): string {
   return dateKey(now);
+}
+
+/**
+ * If the local date has rolled over while the app was open, clear today's counters
+ * while keeping history, streaks, favorites, custom duas and preferences.
+ * Returns null when nothing needs to change.
+ */
+export function rolloverStore(store: Store, now: Date = new Date()): Store | null {
+  const today = todayKey(now);
+  if (store.countsDate === today) return null;
+  return { ...store, counts: {}, countsDate: today };
 }
 
 /** Consecutive days (ending today, or yesterday if today is still empty) with activity. */

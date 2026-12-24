@@ -15,6 +15,21 @@ export interface Origin {
   width: number;
   height: number;
 }
+export type PrayerTimeMode = "manual" | "auto";
+export type CalcMethodKey =
+  | "MuslimWorldLeague"
+  | "NorthAmerica"
+  | "Egyptian"
+  | "Karachi"
+  | "UmmAlQura"
+  | "MoonsightingCommittee"
+  | "Dubai"
+  | "Kuwait"
+  | "Qatar"
+  | "Singapore"
+  | "Tehran"
+  | "Turkey";
+
 export type CollectionKey =
   | "RABBANAS"
   | "PRAYER"
@@ -82,11 +97,22 @@ export interface Prefs {
   depthEffects: boolean;
   /** Wide stereo spread and a warm hall echo on Rabbana recitations. */
   spatialAudio: boolean;
+  /** Automatic Fajr/Maghrib from device location, or the manual times below. */
+  prayerTimeMode: PrayerTimeMode;
+  /** Calculation method used when prayerTimeMode is "auto". */
+  calcMethod: CalcMethodKey;
+  /** Last resolved coordinates (null until located). */
+  latitude: number | null;
+  longitude: number | null;
+  /** Human-readable location label shown in Settings. */
+  locationLabel: string;
 }
 
 /** Everything persisted on the device (localStorage in the browser). */
 export interface Store {
   counts: Record<string, number>;
+  /** Local date key (`YYYY-MM-DD`) the current counters belong to. */
+  countsDate: string;
   favorites: number[];
   learned: number[];
   custom: Dua[];
@@ -115,6 +141,7 @@ export interface UiState {
   memLevel: number;
   memHints: Record<number, boolean>;
   modal: ModalState;
+  legalPage: "privacy" | "terms" | null;
   motion: Motion;
   origin: Origin | null;
 }
