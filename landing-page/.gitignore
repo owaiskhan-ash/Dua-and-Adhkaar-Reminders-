@@ -1,0 +1,4 @@
+# Landing page is standalone: its own dependencies and build output.
+node_modules/
+dist/
+.DS_Store

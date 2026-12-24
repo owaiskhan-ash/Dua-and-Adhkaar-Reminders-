@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "dev:landing": "npm --prefix \"Landing page\" run dev -- --host 0.0.0.0 --port 5173",
-    "build:landing": "npm --prefix \"Landing page\" run build"
+    "dev:landing": "npm --prefix \"landing-page\" run dev -- --host 0.0.0.0 --port 5173",
+    "build:landing": "npm --prefix \"landing-page\" run build",
+    "package:landing": "bash scripts/package-landing-page.sh"
   },
   "dependencies": {
     "@capacitor/geolocation": "8.2.7",

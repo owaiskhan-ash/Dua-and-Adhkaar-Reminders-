@@ -1,9 +1,20 @@
 name: Build Android APK
 
+# APK app only. The landing page lives in landing-page/ and is built by
+# build-landing.yml — landing-only changes must never rebuild (or risk) the APK,
+# and APK changes never touch the landing page. See landing-page/README.md.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "landing-page/**"
+      - "docs/**"
+      - "**/*.md"
   pull_request:
+    paths-ignore:
+      - "landing-page/**"
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:

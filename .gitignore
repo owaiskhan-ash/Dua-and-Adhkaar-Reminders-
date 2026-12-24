@@ -2,3 +2,6 @@ node_modules/
 dist/
 .DS_Store
 releases/
+# Generated landing-page backup (regenerate anytime: npm run package:landing)
+landing-page-export/
+dua-and-adhkaar-landing-page.zip

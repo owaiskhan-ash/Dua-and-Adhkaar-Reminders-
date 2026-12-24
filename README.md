@@ -14,16 +14,28 @@ npm install
 npm run dev            # local dev server for the app
 npm run build          # one self-contained dist/index.html (CSS, JS, fonts, audio and splash video inlined)
 npm run preview
-npm run dev:landing    # preview the standalone Landing page site
-npm run build:landing  # build the Landing page site
+npm run dev:landing    # preview the standalone landing page site (landing-page/)
+npm run build:landing  # build the landing page site
+npm run package:landing # download-safe backup: zips landing-page/ + built dist/ into landing-page-export/
 ```
+
+## Landing page — kept safe & separate
+
+The website lives **only** in [`landing-page/`](landing-page/README.md) — one
+self-contained folder with all its assets and its own dependencies. It builds
+and deploys entirely on its own (`cd landing-page && npm ci && npm run build`),
+so APK work can never break it: edit `src/` + `android/` for app releases and
+leave `landing-page/` untouched (the APK workflow ignores it, and a separate
+workflow builds it only when it changes). To keep a safe copy, run
+`npm run package:landing` and download the folder/zip it creates in
+`landing-page-export/`.
 
 See [`docs/STRUCTURE.md`](docs/STRUCTURE.md) for the folder layout and
 [`docs/RELEASES.md`](docs/RELEASES.md) for APK download links.
 
 ## Live sites
 
-- **Landing page** — https://daa.justsimpleapps.online/ (built by `vercel.json` from `Landing page/`; links only to the latest APK download; social share card at `/og-image.jpg`)
+- **Landing page** — https://daa.justsimpleapps.online/ (built by `vercel.json` from `landing-page/`; links only to the latest APK download; social share card at `/og-image.jpg`)
 - **Web app** — https://daa.justsimpleapps.online/app/ (same Vercel project, built from the repo root and copied to `dist/app/index.html`; not linked from the landing page)
 
 ## Project layout

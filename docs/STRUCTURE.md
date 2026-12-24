@@ -12,11 +12,12 @@ Everything for the app, the marketing site, and the Android release lives in thi
 | `src/lib/` | Domain logic, audio engine, persistence, types |
 | `src/screens/` | Remembrance, Library, Reader, Memorize, Settings |
 | `src/styles/` | Light/dark palettes, glass, depth, splash styles |
-| `Landing page/` | Standalone single-file marketing site (`npm run dev:landing`, `npm run build:landing`); release links in `src/config.ts`, social share card in `public/og-image.jpg` |
+| `landing-page/` | **Standalone website — keep safe & separate.** Complete single-file marketing site with all its assets (art, screens, icons, fonts, logo, audio, `public/og-image.jpg`) and its own `package.json`/`package-lock.json` (`npm run dev:landing`, `npm run build:landing`, `npm run package:landing`); release links in its `src/config.ts`. APK edits go in `src/` + `android/` only — never here. See `landing-page/README.md` |
 | `vercel.json` | Configures Vercel to build the landing page at `/` and copy the root app build to `/app/` on `daa.justsimpleapps.online` |
 | `android/` | Capacitor Android project, native splash drawables, Gradle version config |
-| `.github/workflows/build-apk.yml` | Builds, signs, and publishes the release APK on every push to `main` |
-| `scripts/` | Headless-Chromium behaviour, UI alignment, and performance checks |
+| `.github/workflows/build-apk.yml` | Builds, signs, and publishes the release APK on every push to `main` (ignores `landing-page/**`) |
+| `.github/workflows/build-landing.yml` | Builds **only** `landing-page/` when it changes and uploads it as a downloadable artifact (APK changes never trigger it) |
+| `scripts/` | Headless-Chromium behaviour, UI alignment, and performance checks; `package-landing-page.sh` exports a standalone, downloadable landing-page backup to `landing-page-export/` |
 | `docs/` | Project docs: this file and `RELEASES.md` |
 
 ## Root config (kept at the root for Vite, TypeScript, and Capacitor)
