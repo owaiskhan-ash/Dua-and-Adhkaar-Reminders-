@@ -29,7 +29,7 @@ const THEME_OPTIONS: Array<[ThemeMode, string, string]> = [
 ];
 
 const OFFSET_STEPS: readonly number[] = REMINDER_OFFSETS;
-const APP_VERSION = "4.1.0";
+const APP_VERSION = "4.2.0";
 const WEBSITE = "https://daa.justsimpleapps.online/";
 
 function Switch({
