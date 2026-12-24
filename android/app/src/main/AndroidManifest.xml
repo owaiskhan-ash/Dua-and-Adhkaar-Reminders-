@@ -36,6 +36,12 @@
     </application>
 
     <!-- Permissions -->
-
+    <!-- INTERNET: only used when opening the website link from Settings; all dua data is on-device. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Gentle haptics for the tasbih counter and memorize controls. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Approximate location for automatic Fajr / Maghrib reminder times. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED and WAKE_LOCK
+         are merged from @capacitor/local-notifications. -->
 </manifest>

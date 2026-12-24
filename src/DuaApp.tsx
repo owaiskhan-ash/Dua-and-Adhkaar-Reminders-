@@ -15,9 +15,11 @@ import {
   isSeedId,
   loadStore,
   nextSortOrder,
+  rolloverStore,
   saveStore,
   systemPrefersDark,
 } from "@/lib/logic";
+import { registerSnoozeHandler, syncReminders } from "@/lib/notifications";
 import type {
   Category,
   CollectionKey,
@@ -32,6 +34,7 @@ import type {
   UiState,
 } from "@/lib/types";
 import { ModalHost } from "@/modals/Modals";
+import LegalScreen from "@/screens/LegalScreen";
 import LibraryScreen from "@/screens/LibraryScreen";
 import ReaderScreen from "@/screens/ReaderScreen";
 import RemembranceScreen from "@/screens/RemembranceScreen";
@@ -48,6 +51,7 @@ function initialUi(): UiState {
     memLevel: 0,
     memHints: {},
     modal: null,
+    legalPage: null,
     motion: "none",
     origin: null,
   };
@@ -140,6 +144,51 @@ export default function DuaApp() {
     return () => window.clearInterval(id);
   }, []);
 
+  // Automatic local midnight counter reset (preserves history / streaks).
+  useEffect(() => {
+    const next = rolloverStore(store, now);
+    if (!next) return;
+    setStore(next);
+    saveStore(next);
+    showToast("New day — today's counters have reset");
+  }, [now, store.countsDate]);
+
+  // Keep native / browser notifications aligned with the current effective times.
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void syncReminders(prefs, new Date());
+    }, 150);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void syncReminders(prefsRef.current, new Date());
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [
+    store.countsDate,
+    prefs.morningEnabled,
+    prefs.eveningEnabled,
+    prefs.morningHour,
+    prefs.morningMinute,
+    prefs.morningOffset,
+    prefs.eveningHour,
+    prefs.eveningMinute,
+    prefs.eveningOffset,
+    prefs.prayerTimeMode,
+    prefs.calcMethod,
+    prefs.latitude,
+    prefs.longitude,
+  ]);
+
+  // "Snooze 10 min" on Android notifications.
+  useEffect(() => registerSnoozeHandler((message) => showToast(message)), []);
+
   useEffect(
     () => () => {
       if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
@@ -155,6 +204,8 @@ export default function DuaApp() {
       const current = uiRef.current;
       if (current.modal) {
         setUi((prev) => ({ ...prev, modal: null }));
+      } else if (current.legalPage) {
+        setUi((prev) => ({ ...prev, legalPage: null, motion: "pop" }));
       } else if (current.view === "reader") {
         cancelAdvance();
         sessionRef.current += 1;
@@ -254,11 +305,19 @@ export default function DuaApp() {
 
   function openSettings() {
     rememberPlace();
-    setUi((prev) => ({ ...prev, view: "settings", motion: "push" }));
+    setUi((prev) => ({ ...prev, view: "settings", legalPage: null, motion: "push" }));
   }
 
   function closeSettings() {
-    setUi((prev) => ({ ...prev, view: "main", motion: "pop" }));
+    setUi((prev) => ({ ...prev, view: "main", motion: "pop", legalPage: null }));
+  }
+
+  function openLegal(page: "privacy" | "terms") {
+    setUi((prev) => ({ ...prev, legalPage: page, motion: "push" }));
+  }
+
+  function closeLegal() {
+    setUi((prev) => ({ ...prev, legalPage: null, view: "settings", motion: "pop" }));
   }
 
   function openModal(modal: ModalState) {
@@ -513,6 +572,8 @@ export default function DuaApp() {
 
   function applyReminderTime(morning: boolean, hour24: number, minute: number) {
     commit((draft) => {
+      // Picking a manual time explicitly switches out of automatic location mode.
+      draft.prefs.prayerTimeMode = "manual";
       if (morning) {
         draft.prefs.morningHour = hour24;
         draft.prefs.morningMinute = minute;
@@ -623,6 +684,8 @@ export default function DuaApp() {
     closeCollection,
     openSettings,
     closeSettings,
+    openLegal,
+    closeLegal,
     openReader,
     closeReader,
     readerPrev,
@@ -654,8 +717,12 @@ export default function DuaApp() {
   const clock = `${hours}:${now.getMinutes() < 10 ? "0" : ""}${now.getMinutes()}`;
 
   const caption =
-    ui.view === "settings"
-      ? "Settings"
+    ui.legalPage
+      ? ui.legalPage === "privacy"
+        ? "Privacy policy"
+        : "Terms and conditions"
+      : ui.view === "settings"
+        ? "Settings"
       : showReader
         ? ui.mode === "memorize"
           ? "Reader · Memorize"
@@ -677,6 +744,8 @@ export default function DuaApp() {
   let screen;
   if (showReader) {
     screen = <ReaderScreen key="reader" />;
+  } else if (ui.legalPage) {
+    screen = <LegalScreen key={`legal-${ui.legalPage}`} page={ui.legalPage} />;
   } else if (ui.view === "settings") {
     screen = <SettingsScreen key="settings" />;
   } else {

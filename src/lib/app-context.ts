@@ -33,6 +33,8 @@ export interface AppApi {
   closeCollection(): void;
   openSettings(): void;
   closeSettings(): void;
+  openLegal(page: "privacy" | "terms"): void;
+  closeLegal(): void;
 
   /* reader */
   openReader(
