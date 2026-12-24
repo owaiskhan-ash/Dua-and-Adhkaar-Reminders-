@@ -144,14 +144,13 @@ export default function DuaApp() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Cancel the previous night's pending alarms when a fresh local day begins.
+  // Automatic local midnight counter reset (preserves history / streaks).
   useEffect(() => {
     const next = rolloverStore(store, now);
     if (!next) return;
     setStore(next);
     saveStore(next);
     showToast("New day — today's counters have reset");
-    void syncReminders(next.prefs, now);
   }, [now, store.countsDate]);
 
   // Keep native / browser notifications aligned with the current effective times.
@@ -172,6 +171,7 @@ export default function DuaApp() {
       window.removeEventListener("focus", onVisible);
     };
   }, [
+    store.countsDate,
     prefs.morningEnabled,
     prefs.eveningEnabled,
     prefs.morningHour,
