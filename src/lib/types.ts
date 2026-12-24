@@ -16,6 +16,11 @@ export interface Origin {
   height: number;
 }
 export type PrayerTimeMode = "manual" | "auto";
+export type HighLatitudeRuleKey =
+  | "Recommended"
+  | "MiddleOfTheNight"
+  | "SeventhOfTheNight"
+  | "TwilightAngle";
 export type CalcMethodKey =
   | "MuslimWorldLeague"
   | "NorthAmerica"
@@ -101,6 +106,8 @@ export interface Prefs {
   prayerTimeMode: PrayerTimeMode;
   /** Calculation method used when prayerTimeMode is "auto". */
   calcMethod: CalcMethodKey;
+  /** How Fajr/Isha are bounded at high latitudes. */
+  highLatitudeRule: HighLatitudeRuleKey;
   /** Last resolved coordinates (null until located). */
   latitude: number | null;
   longitude: number | null;

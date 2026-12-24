@@ -12,8 +12,15 @@ import {
   requestNotificationPermission,
   type ReminderStatus,
 } from "@/lib/notifications";
-import { CALC_METHODS, hijriDateLabel, requestCurrentLocation } from "@/lib/prayerTimes";
-import type { ThemeMode } from "@/lib/types";
+import {
+  CALC_METHODS,
+  HIGH_LATITUDE_RULES,
+  computeDayPrayerTimes,
+  hijriDateLabel,
+  methodLabel,
+  requestCurrentLocation,
+} from "@/lib/prayerTimes";
+import type { HighLatitudeRuleKey, Prefs, ThemeMode } from "@/lib/types";
 
 const THEME_OPTIONS: Array<[ThemeMode, string, string]> = [
   ["LIGHT", "sun", "Light"],
@@ -166,6 +173,53 @@ function ReminderRow({
   );
 }
 
+function PrayerTimesCard({ prefs, hijri }: { prefs: Prefs; hijri: string | null }) {
+  const day =
+    prefs.latitude !== null && prefs.longitude !== null
+      ? computeDayPrayerTimes(
+          prefs.latitude,
+          prefs.longitude,
+          new Date(),
+          prefs.calcMethod,
+          prefs.highLatitudeRule
+        )
+      : null;
+  if (!day) {
+    return (
+      <p className="set-desc" style={{ marginTop: 10 }}>
+        Prayer times are unavailable for this location or date; manual times are used instead.
+      </p>
+    );
+  }
+  const rows: Array<[string, string]> = [
+    ["Fajr", formatTime(day.fajr)],
+    ["Sunrise", formatTime(day.sunrise)],
+    ["Dhuhr", formatTime(day.dhuhr)],
+    ["Asr", formatTime(day.asr)],
+    ["Maghrib", formatTime(day.maghrib)],
+    ["Isha", formatTime(day.isha) + (day.ishaNextDay ? " +1" : "")],
+  ];
+  return (
+    <div className="prayer-card">
+      <div className="prayer-card-head">
+        <b>Today's prayer times</b>
+        <span>{hijri ?? "Calculated offline"}</span>
+      </div>
+      <div className="prayer-grid">
+        {rows.map(([name, time]) => (
+          <div key={name} className="prayer-cell">
+            <span>{name}</span>
+            <b>{time}</b>
+          </div>
+        ))}
+      </div>
+      <div className="prayer-card-foot">
+        Qibla {day.qibla}° from true north · {methodLabel(prefs.calcMethod)}
+      </div>
+    </div>
+  );
+}
+
 /** Settings: theme, real reminders, automatic/manual prayer times, reading, storage, about & legal. */
 export default function SettingsScreen() {
   const api = useApp();
@@ -182,11 +236,19 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     let active = true;
-    void getReminderStatus().then((next) => {
-      if (active) setStatus(next);
-    });
+    const refresh = () => {
+      void getReminderStatus().then((next) => {
+        if (active) setStatus(next);
+      });
+    };
+    refresh();
+    // Returning from Android's notification / exact-alarm settings must refresh status.
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
     };
   }, []);
 
@@ -433,10 +495,44 @@ export default function SettingsScreen() {
                         </option>
                       ))}
                     </select>
-                    <p className="set-desc" style={{ marginTop: 10 }}>
-                      Today: Fajr {formatTime(times.morning)} · Maghrib {formatTime(times.evening)}
-                      {times.autoUnavailable ? " (location unavailable; using manual times)" : ""}
+                    <label
+                      htmlFor="high-latitude-rule"
+                      className="tt2"
+                      style={{ display: "block", marginBottom: 4, marginTop: 10 }}
+                    >
+                      High-latitude rule
+                    </label>
+                    <select
+                      id="high-latitude-rule"
+                      value={prefs.highLatitudeRule}
+                      onChange={(event) =>
+                        api.setPref("highLatitudeRule", event.target.value as HighLatitudeRuleKey)
+                      }
+                      style={{
+                        width: "100%",
+                        padding: "10px 12px",
+                        borderRadius: 12,
+                        border: "1px solid var(--outline-variant)",
+                        background: "var(--surface)",
+                        color: "var(--ink)",
+                        fontSize: 14,
+                      }}
+                    >
+                      {HIGH_LATITUDE_RULES.map((rule) => (
+                        <option key={rule.key} value={rule.key}>
+                          {rule.label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="set-desc" style={{ marginTop: 8 }}>
+                      For latitudes above ~48°, this bounds Fajr and Isha when the sun barely sets.
                     </p>
+                    <PrayerTimesCard prefs={prefs} hijri={hijri} />
+                    {times.autoUnavailable ? (
+                      <p className="set-desc" style={{ marginTop: 8 }}>
+                        Calculation unavailable for today — using manual reminder times instead.
+                      </p>
+                    ) : null}
                   </>
                 ) : null}
                 {locationMessage ? <p className="set-desc">{locationMessage}</p> : null}

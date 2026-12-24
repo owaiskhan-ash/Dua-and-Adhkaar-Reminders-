@@ -44,7 +44,13 @@ export function effectiveReminderMinutes(prefs: Prefs, now: Date = new Date()): 
   if (prefs.prayerTimeMode === "auto") {
     const computed =
       prefs.latitude !== null && prefs.longitude !== null
-        ? computePrayerMinutes(prefs.latitude, prefs.longitude, now, prefs.calcMethod)
+        ? computePrayerMinutes(
+            prefs.latitude,
+            prefs.longitude,
+            now,
+            prefs.calcMethod,
+            prefs.highLatitudeRule
+          )
         : null;
     if (computed) {
       morningBase = computed.fajr;

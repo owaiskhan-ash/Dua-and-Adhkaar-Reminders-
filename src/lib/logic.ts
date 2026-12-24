@@ -2,10 +2,11 @@
 // Mirrors the Kotlin app's Room + DataStore behaviour, with a few robustness fixes
 // over the original browser preview (see the notes on loadStore / normalizeText).
 import { SEED_DUAS } from "@/data/seedDuas";
-import { CALC_METHOD_KEYS } from "./prayerTimes";
+import { CALC_METHOD_KEYS, HIGH_LATITUDE_RULE_KEYS } from "./prayerTimes";
 import type {
   CalcMethodKey,
   Category,
+  HighLatitudeRuleKey,
   CollectionKey,
   Dua,
   DuaFields,
@@ -51,6 +52,7 @@ export const DEFAULT_PREFS: Prefs = {
   spatialAudio: true,
   prayerTimeMode: "manual",
   calcMethod: "MuslimWorldLeague",
+  highLatitudeRule: "Recommended",
   latitude: null,
   longitude: null,
   locationLabel: "",
@@ -237,6 +239,10 @@ export function loadStore(): Store {
       typeof p.calcMethod === "string" && CALC_METHOD_KEYS.includes(p.calcMethod)
         ? (p.calcMethod as CalcMethodKey)
         : DEFAULT_PREFS.calcMethod,
+    highLatitudeRule:
+      typeof p.highLatitudeRule === "string" && HIGH_LATITUDE_RULE_KEYS.includes(p.highLatitudeRule)
+        ? (p.highLatitudeRule as HighLatitudeRuleKey)
+        : DEFAULT_PREFS.highLatitudeRule,
     latitude:
       typeof p.latitude === "number" && Number.isFinite(p.latitude) && Math.abs(p.latitude) <= 90
         ? p.latitude
